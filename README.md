@@ -6,6 +6,8 @@ One agent is a gamble. Doorway runs a fleet of them locally, each in its own git
 
 **[See it live](https://doorway-ide.vercel.app/)**
 
+![Doorway — the full walkthrough, hero to join-the-beta](docs/demo.mp4)
+
 ## Why
 
 AI coding agents are fast and wrong in interesting ways. The bottleneck is not generation, it is review. Doorway is built around that: agents propose, worktrees isolate, you review and merge. The cockpit is local-first — your code and your credentials stay on your machine.
