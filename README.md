@@ -1,5 +1,19 @@
 # Doorway
 
+**Run several AI coding agents side by side — and review their work before it lands.**
+
+One agent is a gamble. Doorway runs a fleet of them locally, each in its own git worktree, each visible in its own terminal — and nothing reaches your main branch until you have read the diff and said yes.
+
+**[See it live](https://doorway-ide.vercel.app/)**
+
+## Why
+
+AI coding agents are fast and wrong in interesting ways. The bottleneck is not generation, it is review. Doorway is built around that: agents propose, worktrees isolate, you review and merge. The cockpit is local-first — your code and your credentials stay on your machine.
+
+---
+
+## Engineering
+
 > Local-first desktop cockpit for visible terminal agents, git worktrees, and review/merge workflows.
 
 ## Status
