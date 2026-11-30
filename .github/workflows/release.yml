@@ -16,6 +16,21 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            artifacts: |
+              apps/desktop/release/*.AppImage
+              apps/desktop/release/*.deb
+              apps/desktop/release/latest-linux.yml
+          - os: windows-latest
+            artifacts: |
+              apps/desktop/release/*.exe
+              apps/desktop/release/latest.yml
+          - os: macos-latest
+            artifacts: |
+              apps/desktop/release/*.dmg
+              apps/desktop/release/*.zip
+              apps/desktop/release/latest-mac.yml
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v3
@@ -37,10 +52,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            apps/desktop/release/*.AppImage
-            apps/desktop/release/*.deb
-            apps/desktop/release/*.exe
-            apps/desktop/release/*.dmg
-            apps/desktop/release/*.zip
+            ${{ matrix.artifacts }}
             apps/desktop/release/*.blockmap
-            apps/desktop/release/latest*.yml
