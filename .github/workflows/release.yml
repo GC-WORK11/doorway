@@ -80,23 +80,35 @@ jobs:
         shell: bash
         run: |
           STAGE="$RUNNER_TEMP/dw-stage"
+          ls -la "$STAGE/release" || true
+          rc=0
+          LOG="$(mktemp)"
+          # bash -e would kill this step at the first failing probe and take
+          # the evidence with it — the log must print no matter how the
+          # artifact died, so failures are captured, not fatal mid-step.
+          set +e
           case "${{ matrix.os }}" in
             windows-latest)
-              BIN="$(ls "$STAGE"/release/win-unpacked/*.exe | grep -v -i uninstall | head -1)"
-              LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
+              BIN="$(ls "$STAGE"/release/win-unpacked/*.exe 2>/dev/null | grep -v -i uninstall | head -1)"
+              [ -n "$BIN" ] && "$BIN" --smoke >"$LOG" 2>&1
+              rc=$? ;;
             ubuntu-latest)
-              BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' | head -1)"
+              BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' 2>/dev/null | head -1)"
               # electron's chrome-sandbox helper is not setuid on CI runners, so the
               # artifact cannot launch with the sandbox on — the same reason
               # every electron CI passes --no-sandbox. This does not weaken
               # the proof: the probe still exercises the entire boot chain.
-              LOG="$(mktemp)"; xvfb-run -a "$BIN" --no-sandbox --smoke >"$LOG" 2>&1 ;;
+              [ -n "$BIN" ] && xvfb-run -a "$BIN" --no-sandbox --smoke >"$LOG" 2>&1
+              rc=$? ;;
             macos-latest)
-              BIN="$(find "$STAGE"/release -path '*.app/Contents/MacOS/*' -type f | head -1)"
-              LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
+              BIN="$(find "$STAGE"/release -path '*.app/Contents/MacOS/*' -type f 2>/dev/null | head -1)"
+              [ -n "$BIN" ] && "$BIN" --smoke >"$LOG" 2>&1
+              rc=$? ;;
           esac
-          rc=$?
+          set -e
+          echo "smoke binary: ${BIN:-NOT FOUND}"
           cat "$LOG" || true
+          [ -n "$BIN" ] || { echo "smoke: no binary found in release output"; exit 1; }
           [ "$rc" -eq 0 ] || { echo "smoke: artifact exited $rc"; exit 1; }
           grep -q "SMOKE-OK" "$LOG" || { echo "smoke: no SMOKE-OK — boot chain broken"; exit 1; }
           echo "smoke: artifact boots on ${{ matrix.os }}"
