@@ -42,7 +42,11 @@ jobs:
         # the artifact must be what the tag says it is — otherwise every
         # release ships the same lying filename forever.
         working-directory: apps/desktop
-        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
+        # npm version can silently fail inside a pnpm workspace (git repo
+        # detection, workspace root confusion) and the pipeline keeps going
+        # with a lying artifact name — write the field directly instead.
+        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.env.GITHUB_REF_NAME.replace(/^v/,'');fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'
+')"
       - name: Build all packages
         run: pnpm build
       - name: Stage the production bundle
