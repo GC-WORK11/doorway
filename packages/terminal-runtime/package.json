@@ -19,7 +19,8 @@
   },
   "dependencies": {
     "@doorway/protocol": "workspace:*",
-    "node-pty": "^1.0.0"
+    "node-pty": "^1.0.0",
+    "@doorway/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.12.0"
