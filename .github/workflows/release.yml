@@ -93,7 +93,11 @@ jobs:
               [ -n "$BIN" ] && "$BIN" --smoke >"$LOG" 2>&1
               rc=$? ;;
             ubuntu-latest)
-              BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' 2>/dev/null | head -1)"
+              # the unpacked dir holds helper binaries too — chrome_crashpad_handler
+              # sorts before the app alphabetically, and head -1 happily probes the
+              # wrong binary (v0.1.7 ubuntu died exactly here). the app binary is
+              # the one that is none of the helpers.
+              BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' ! -name 'chrome*' ! -name 'crashpad*' 2>/dev/null | head -1)"
               # electron's chrome-sandbox helper is not setuid on CI runners, so the
               # artifact cannot launch with the sandbox on — the same reason
               # every electron CI passes --no-sandbox. This does not weaken
