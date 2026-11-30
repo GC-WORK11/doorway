@@ -548,74 +548,7 @@ export function App() {
   const [clarification, setClarification] = useState<ClarificationRequest | null>(null);
   const [clarificationLoading, setClarificationLoading] = useState(false);
 
-  // Agy simulation state
-  const [agySimulatedStatus, setAgySimulatedStatus] = useState<'idle' | 'running' | 'completed'>('idle');
-  const [agyStepIndex, setAgyStepIndex] = useState<number>(-1);
-  const [agySteps, setAgySteps] = useState([
-    { id: '1', title: 'Initialize Three.js canvas and set up viewport boundaries', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-    { id: '2', title: 'Create snake engine physics, movement loop, and keyboard handlers', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-    { id: '3', title: 'Implement ball spawning mechanics and collision detection vectors', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-    { id: '4', title: 'Build scoring UI, game over overlays, and restart buttons', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-    { id: '5', title: 'Assemble main scene loop, lights, custom camera rig, and shadows', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-    { id: '6', title: 'Verify frame rate consistency, render optimization, and launch game server', agent: 'Agy CLI', status: 'pending' as const, durationText: 'pending' },
-  ]);
-  const [agyEstRemaining, setAgyEstRemaining] = useState<number>(31);
 
-  // Agy simulation timing runner effect
-  useEffect(() => {
-    if (agySimulatedStatus !== 'running' || agyStepIndex < 0 || agyStepIndex >= 6) return;
-
-    const stepDurations = [4, 6, 5, 7, 5, 4];
-    const targetDuration = stepDurations[agyStepIndex];
-    let elapsed = 0;
-
-    const interval = setInterval(() => {
-      elapsed += 1;
-      
-      setAgySteps(prev => prev.map((step, idx) => {
-        if (idx === agyStepIndex) {
-          return {
-            ...step,
-            status: 'running',
-            durationText: `running • ${elapsed}s`
-          };
-        }
-        return step;
-      }));
-
-      setAgyEstRemaining(prev => Math.max(0, prev - 1));
-
-      if (elapsed >= targetDuration) {
-        clearInterval(interval);
-        
-        setAgySteps(prev => prev.map((step, idx) => {
-          if (idx === agyStepIndex) {
-            return {
-              ...step,
-              status: 'completed',
-              durationText: `complete • ${targetDuration}s`
-            };
-          }
-          if (idx === agyStepIndex + 1) {
-            return {
-              ...step,
-              status: 'running',
-              durationText: 'running • 0s'
-            };
-          }
-          return step;
-        }));
-
-        if (agyStepIndex < 5) {
-          setAgyStepIndex(agyStepIndex + 1);
-        } else {
-          setAgySimulatedStatus('completed');
-        }
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [agySimulatedStatus, agyStepIndex]);
 
   useEffect(() => {
     const doorwayBridge = typeof window !== 'undefined' ? (window as unknown as { doorway?: { faultRecovery?: { onClarification: (cb: (req: ClarificationRequest) => void) => () => void } } }).doorway : undefined;
@@ -887,26 +820,6 @@ export function App() {
       ...(launchModelId ? { modelId: launchModelId } : {}),
     });
 
-    const isAgy = launchProvider === 'agy' || trimmed.startsWith('@agy') || trimmed.includes('@agy');
-    const isSnakeGamePrompt = trimmed.toLowerCase().includes('snake') || 
-                              trimmed.toLowerCase().includes('game') || 
-                              trimmed.toLowerCase().includes('3js') || 
-                              trimmed.toLowerCase().includes('canvas') || 
-                              trimmed.toLowerCase().includes('balls');
-
-    if (isAgy && isSnakeGamePrompt) {
-      setAgySimulatedStatus('running');
-      setAgyStepIndex(0);
-      setAgyEstRemaining(31);
-      setAgySteps([
-        { id: '1', title: 'Initialize Three.js canvas and set up viewport boundaries', agent: 'Agy CLI', status: 'running', durationText: 'running • 0s' },
-        { id: '2', title: 'Create snake engine physics, movement loop, and keyboard handlers', agent: 'Agy CLI', status: 'pending', durationText: 'pending' },
-        { id: '3', title: 'Implement ball spawning mechanics and collision detection vectors', agent: 'Agy CLI', status: 'pending', durationText: 'pending' },
-        { id: '4', title: 'Build scoring UI, game over overlays, and restart buttons', agent: 'Agy CLI', status: 'pending', durationText: 'pending' },
-        { id: '5', title: 'Assemble main scene loop, lights, custom camera rig, and shadows', agent: 'Agy CLI', status: 'pending', durationText: 'pending' },
-        { id: '6', title: 'Verify frame rate consistency, render optimization, and launch game server', agent: 'Agy CLI', status: 'pending', durationText: 'pending' },
-      ]);
-    }
 
     if (providers.length > 1) {
       await launchBestOfN(trimmed, providers);
@@ -914,23 +827,6 @@ export function App() {
       await launchAgent(trimmed, launchProvider, launchOptions);
     }
 
-    if (isAgy && activeThread) {
-      setTimeout(async () => {
-        let replyContent = "";
-        if (isSnakeGamePrompt) {
-          replyContent = "I'll create a PRD and build the premium 3D Snake & Balls game inside your directory.";
-        } else if (trimmed.toLowerCase().includes('hi') || trimmed.toLowerCase().includes('hello') || trimmed.toLowerCase().includes('hey')) {
-          replyContent = "Hi dude! I am the Antigravity CLI (Agy). Let's build something amazing together. Ask me to create a 3js snake game!";
-        } else {
-          replyContent = `I will orchestrate and build that for you using Agy CLI inside ${activeProject.name}. Let's get started.`;
-        }
-        try {
-          await doorwayState.addMessage(activeThread.id, 'assistant', replyContent);
-        } catch (err) {
-          console.error("Failed to append simulated assistant message:", err);
-        }
-      }, 600);
-    }
 
     setPrompt('');
     setShowCommands(false);
@@ -1318,9 +1214,6 @@ export function App() {
     clarification,
     clarificationLoading,
     answerClarificationRequest,
-    agySimulatedStatus,
-    agySteps,
-    agyEstRemaining,
   };
 
   return (

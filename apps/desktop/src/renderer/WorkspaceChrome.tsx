@@ -13,7 +13,6 @@ export function WorkspaceChrome() {
   const [searchQuery, setSearchQuery] = useState('');
 
 
-  // Combine seeded pitch threads with real database threads
   // the sidebar shows real threads only — a fresh library is an honest
   // empty state, never a fabricated life the user did not live.
   const allThreads = useMemo(() => {
@@ -21,7 +20,7 @@ export function WorkspaceChrome() {
       id: t.id,
       title: t.title || 'Untitled Thread',
       section: 'TODAY',
-      time: new Date(t.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      time: t.updatedAt ? new Date(t.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
       isPinned: (t as any).isPinned === true,
     }));
 
