@@ -76,28 +76,6 @@ jobs:
           path: coverage/
           retention-days: 7
 
-  build-ui:
-    name: Build UI
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - name: Build @doorway/ui
-        run: pnpm --filter "@doorway/ui" build
-      - name: Upload dist
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-dist
-          path: packages/ui/dist/
-          retention-days: 7
-
   build-desktop:
     name: Build Desktop
     runs-on: ubuntu-latest
@@ -112,7 +90,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Build @doorway/desktop
-        run: pnpm --filter "@doorway/desktop" build
+        run: pnpm --filter "@doorway/desktop..." build
       - name: Upload dist
         uses: actions/upload-artifact@v4
         with:

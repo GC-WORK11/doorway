@@ -8,7 +8,7 @@ import type {
   ProofProjection,
   TerminalProjection,
 } from '@doorway/protocol';
-import * as App from './App';
+import * as App from './App.helpers';
 import { DiffPatch } from './SurfaceControls';
 import { EmptyState } from './shared-ui';
 import { ProcessTreePanel } from './ProcessTreePanel';

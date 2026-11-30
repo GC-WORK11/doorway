@@ -23,6 +23,8 @@ function stripAnsi(text: string): string {
 
 import {
   LiveAgentEvent,
+} from './App';
+import {
   latestLaunchOptionsFromEvents,
   orchestrationLanesFromEvents,
   launchOptionLabels,
@@ -43,7 +45,7 @@ import {
   peerMessageKindLabel,
   peerMessageRouteLabel,
   latestTaskGraphs,
-} from './App';
+} from './App.helpers';
 import { useHarnessState } from './HarnessContext';
 
 export function SessionActivityCapsule({
