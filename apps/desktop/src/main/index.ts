@@ -75,6 +75,16 @@ async function setupHandlers() {
 app.whenReady().then(async () => {
   await setupHandlers();
   createWindow();
+  // CI smoke probe: the artifact must prove it can boot, not just build.
+  // '--smoke' exits 0 once the main process, every module it loads, the
+  // IPC surface, and window creation have all succeeded — the exact chain
+  // that a missing dependency breaks before any window ever appears.
+  if (process.argv.includes('--smoke')) {
+    setTimeout(() => {
+      console.log('SMOKE-OK');
+      app.exit(0);
+    }, 2500);
+  }
   if (mainWindow) {
     setMainWindow(mainWindow);
   }

@@ -45,14 +45,61 @@ jobs:
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
       - name: Build all packages
         run: pnpm build
+      - name: Stage the production bundle
+        # electron-builder can only ship what exists: the asar needs real
+        # production node_modules, and pnpm's workspace symlinks cannot be
+        # packed as-is. pnpm deploy materializes a flat self-contained copy
+        # of the app with exactly its production dependencies. Scripts stay
+        # off: the natives must be built for electron at package time, not
+        # for node at stage time — electron-builder's rebuild owns that.
+        shell: bash
+        run: |
+          STAGE="$RUNNER_TEMP/dw-stage"
+          rm -rf "$STAGE"
+          pnpm --filter @doorway/desktop deploy --prod --ignore-scripts "$STAGE"
+          # deploy follows npm pack rules, which can drop gitignored build
+          # output — the bundle is the product, copy it explicitly.
+          rm -rf "$STAGE/dist"
+          cp -r apps/desktop/dist "$STAGE/dist"
       - name: Package the desktop app
-        working-directory: apps/desktop
-        run: pnpm release --publish never
+        shell: bash
+        run: |
+          STAGE="$RUNNER_TEMP/dw-stage"
+          cd "$STAGE"
+          "$GITHUB_WORKSPACE/node_modules/.bin/electron-builder" --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Smoke-launch the artifact
+        # the proof this pipeline exists for: the artifact must boot, not
+        # just build. '--smoke' exits 0 only after the main process, every
+        # module it loads, the IPC surface, and window creation succeed —
+        # exactly the chain a missing dependency kills invisibly.
+        shell: bash
+        run: |
+          STAGE="$RUNNER_TEMP/dw-stage"
+          case "${{ matrix.os }}" in
+            windows-latest)
+              BIN="$(ls "$STAGE"/release/win-unpacked/*.exe | grep -v -i uninstall | head -1)"
+              LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
+            ubuntu-latest)
+              BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' | head -1)"
+              LOG="$(mktemp)"; xvfb-run -a "$BIN" --smoke >"$LOG" 2>&1 ;;
+            macos-latest)
+              BIN="$(find "$STAGE"/release -path '*.app/Contents/MacOS/*' -type f | head -1)"
+              LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
+          esac
+          rc=$?
+          cat "$LOG" || true
+          [ "$rc" -eq 0 ] || { echo "smoke: artifact exited $rc"; exit 1; }
+          grep -q "SMOKE-OK" "$LOG" || { echo "smoke: no SMOKE-OK — boot chain broken"; exit 1; }
+          echo "smoke: artifact boots on ${{ matrix.os }}"
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ matrix.artifacts }}
-            apps/desktop/release/*.blockmap
+            ${{ runner.temp }}/dw-stage/release/*.exe
+            ${{ runner.temp }}/dw-stage/release/*.AppImage
+            ${{ runner.temp }}/dw-stage/release/*.deb
+            ${{ runner.temp }}/dw-stage/release/*.dmg
+            ${{ runner.temp }}/dw-stage/release/*.zip
+            ${{ runner.temp }}/dw-stage/release/*.blockmap
