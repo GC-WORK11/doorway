@@ -25,27 +25,6 @@ export function AppShell({ children }: AppShellProps) {
         <ComposerInput />
       </div>
 
-      <div className="status-bar">
-        <div className="status-bar-left">
-          <div className="status-bar-item">
-            <div className="status-dot"></div>
-            All systems operational
-          </div>
-          <div className="status-bar-item">
-            3 agents available
-          </div>
-          <div className="status-bar-item">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6L9 17l-5-5"/></svg>
-            Auto-save on
-          </div>
-        </div>
-        <div className="status-bar-right">
-          <div className="status-bar-pill">UTF-8</div>
-          <div className="status-bar-pill">LF</div>
-          <div className="status-bar-pill">TypeScript</div>
-        </div>
-      </div>
-
       <AnimatePresence>
         {showCommands && (
           <CommandPalette

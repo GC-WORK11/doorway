@@ -12,104 +12,23 @@ export function WorkspaceChrome() {
 
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Pre-seeded high-fidelity pitch threads to display if the database is empty or alongside real ones
-  const seededThreads = useMemo(() => {
-    return [
-      {
-        id: 'pitch_pr_open_thread',
-        title: 'Create a PR for the Doorway open-thread experience',
-        section: 'PINNED',
-        time: '10:42 AM',
-        isPinned: true,
-        hasGreenDot: true,
-      },
-      {
-        id: 'pitch_plugin_planning',
-        title: 'Plugin system planning',
-        section: 'PINNED',
-        time: '10:42 AM',
-        isPinned: true,
-      },
-      {
-        id: 'pitch_providers_settings',
-        title: 'Providers settings',
-        section: 'PINNED',
-        time: 'Yesterday',
-        isPinned: true,
-      },
-      {
-        id: 'pitch_auth_refactor',
-        title: 'Auth refactor follow-up',
-        section: 'TODAY',
-        time: '11:28 AM',
-        hasGreenDot: true,
-      },
-      {
-        id: 'pitch_recovery_notes',
-        title: 'Recovery UX notes',
-        section: 'TODAY',
-        time: '9:15 AM',
-      },
-      {
-        id: 'pitch_cli_error',
-        title: 'CLI error handling improvements',
-        section: 'TODAY',
-        time: '8:47 AM',
-      },
-      {
-        id: 'pitch_data_sync',
-        title: 'Data sync architecture',
-        section: 'TODAY',
-        time: '8:21 AM',
-      },
-      {
-        id: 'pitch_bg_job',
-        title: 'Background job orchestration',
-        section: 'TODAY',
-        time: '7:56 AM',
-      },
-      {
-        id: 'pitch_usage_dashboard',
-        title: 'Usage analytics dashboard',
-        section: 'YESTERDAY',
-        time: 'Yesterday',
-      },
-      {
-        id: 'pitch_onboarding_flow',
-        title: 'Onboarding flow analysis',
-        section: 'YESTERDAY',
-        time: 'Yesterday',
-      },
-      {
-        id: 'pitch_rate_limiting',
-        title: 'Rate limiting strategy',
-        section: 'YESTERDAY',
-        time: 'Yesterday',
-      },
-    ];
-  }, []);
 
   // Combine seeded pitch threads with real database threads
+  // the sidebar shows real threads only — a fresh library is an honest
+  // empty state, never a fabricated life the user did not live.
   const allThreads = useMemo(() => {
-    const combined = [...seededThreads];
-    
-    // Add real database threads that don't match any seed title
-    threads.forEach((t: ThreadProjection) => {
-      if (!combined.some(c => c.title.toLowerCase() === t.title.toLowerCase() || c.id === t.id)) {
-        combined.push({
-          id: t.id,
-          title: t.title || 'Untitled Thread',
-          section: 'TODAY',
-          time: new Date(t.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        } as any);
-      }
-    });
+    const real = threads.map((t: ThreadProjection) => ({
+      id: t.id,
+      title: t.title || 'Untitled Thread',
+      section: 'TODAY',
+      time: new Date(t.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isPinned: (t as any).isPinned === true,
+    }));
 
-    // Filter based on search query
-    if (!searchQuery.trim()) return combined;
+    if (!searchQuery.trim()) return real;
     const query = searchQuery.toLowerCase();
-    return combined.filter(t => t.title.toLowerCase().includes(query));
-  }, [threads, seededThreads, searchQuery]);
+    return real.filter(t => t.title.toLowerCase().includes(query));
+  }, [threads, searchQuery]);
 
   const pinnedThreads = useMemo(() => allThreads.filter(t => t.isPinned || t.section === 'PINNED'), [allThreads]);
   const todayThreads = useMemo(() => allThreads.filter(t => !t.isPinned && t.section === 'TODAY'), [allThreads]);
@@ -251,6 +170,13 @@ export function WorkspaceChrome() {
           </div>
         )}
 
+        {/* the honest empty state: a fresh library says so, once, quietly */}
+        {allThreads.length === 0 && (
+          <div style={{ padding: '18px 8px', fontSize: '12.5px', color: '#6B7280', lineHeight: 1.5 }}>
+            No threads yet. Start one and it will live here.
+          </div>
+        )}
+
         {/* Yesterday Section */}
         {yesterdayThreads.length > 0 && (
           <div>
@@ -303,7 +229,7 @@ export function WorkspaceChrome() {
 }
 
 function renderThreadItem(t: any, activeThread: any, onClick: (id: string) => void) {
-  const isActive = activeThread ? (activeThread.id === t.id || (activeThread.id === 'pitch_pr_open_thread' && t.id === 'pitch_pr_open_thread') || (activeThread.title === t.title)) : (t.id === 'pitch_pr_open_thread');
+  const isActive = activeThread ? (activeThread.id === t.id || activeThread.title === t.title) : false;
 
   return (
     <div 
