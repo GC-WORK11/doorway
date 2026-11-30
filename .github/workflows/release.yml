@@ -87,7 +87,11 @@ jobs:
               LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
             ubuntu-latest)
               BIN="$(find "$STAGE"/release/linux-unpacked -maxdepth 1 -type f -executable ! -name '*.so' | head -1)"
-              LOG="$(mktemp)"; xvfb-run -a "$BIN" --smoke >"$LOG" 2>&1 ;;
+              # electron's chrome-sandbox helper is not setuid on CI runners, so the
+              # artifact cannot launch with the sandbox on — the same reason
+              # every electron CI passes --no-sandbox. This does not weaken
+              # the proof: the probe still exercises the entire boot chain.
+              LOG="$(mktemp)"; xvfb-run -a "$BIN" --no-sandbox --smoke >"$LOG" 2>&1 ;;
             macos-latest)
               BIN="$(find "$STAGE"/release -path '*.app/Contents/MacOS/*' -type f | head -1)"
               LOG="$(mktemp)"; "$BIN" --smoke >"$LOG" 2>&1 ;;
