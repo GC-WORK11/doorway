@@ -72,6 +72,10 @@ jobs:
           pnpm test >/tmp/test-out.txt 2>&1
           rc=$?
           echo "TEST-RC=$rc"
+          echo "--- raw head ---"
+          head -60 /tmp/test-out.txt
+          echo "--- raw tail ---"
+          tail -30 /tmp/test-out.txt
           echo "--- failure evidence ---"
           grep -a -B2 -A14 "AssertionError\|TypeError\|ReferenceError\|Error:" /tmp/test-out.txt | grep -av "^--$" | tail -100
           echo "--- end evidence ---"
