@@ -46,6 +46,17 @@ for (const file of files) {
   }
 }
 
+// non-js assets the runtime resolves relative to the bundle must travel
+// with it — esbuild copies nothing. the migration runner looks for
+// dist/main/migrations/*.sql next to index.cjs.
+import { cpSync, readdirSync } from 'fs';
+const migSrc = resolve(desktopDir, '../../packages/core/src/migrations');
+const migDest = resolve(outDir, 'migrations');
+if (existsSync(migSrc)) {
+  cpSync(migSrc, migDest, { recursive: true });
+  console.log('[build-main] Copied ' + readdirSync(migSrc).length + ' migration files');
+}
+
 const preloadSrc = resolve(srcDir, 'preload.js');
 const preloadDest = resolve(outDir, 'preload.cjs');
 if (existsSync(preloadSrc)) {
