@@ -3052,7 +3052,7 @@ describe('App', () => {
 
   it('formats browser actions as a deterministic evidence bundle', async () => {
     const { browserEvidenceActionLabel, browserEvidenceBundle, browserEvidencePreview } =
-      await import('./App');
+      await import('./App.helpers');
     const actions = [
       {
         timestamp: new Date('2026-05-18T01:00:00.000Z'),
