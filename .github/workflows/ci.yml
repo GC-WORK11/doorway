@@ -41,7 +41,17 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run ESLint
-        run: pnpm lint
+        run: |
+          set +e
+          pnpm lint >/tmp/lint-out.txt 2>&1
+          rc=$?
+          echo "LINT-RC=$rc"
+          echo "--- first lines ---"
+          head -30 /tmp/lint-out.txt
+          echo "--- last lines ---"
+          tail -30 /tmp/lint-out.txt
+          echo "--- end evidence ---"
+          exit $rc
 
   test:
     name: Test
