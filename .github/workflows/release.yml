@@ -38,6 +38,11 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
+      - name: Version the artifact after the tag, not before it
+        # the artifact must be what the tag says it is — otherwise every
+        # release ships the same lying filename forever.
+        working-directory: apps/desktop
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version
       - name: Build all packages
         run: pnpm build
       - name: Package the desktop app
