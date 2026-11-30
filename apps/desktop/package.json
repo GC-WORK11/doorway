@@ -86,7 +86,7 @@
     "extraMetadata": {
       "main": "dist/main/index.cjs"
     },
-    "artifactName": "doorway-${version}-${os}.${ext}",
+    "artifactName": "doorway-${os}.${ext}",
     "npmRebuild": true
   },
   "productName": "Doorway"
