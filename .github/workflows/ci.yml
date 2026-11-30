@@ -67,7 +67,15 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run tests
-        run: pnpm test
+        run: |
+          set +e
+          pnpm test >/tmp/test-out.txt 2>&1
+          rc=$?
+          echo "TEST-RC=$rc"
+          echo "--- failure evidence ---"
+          grep -a -B2 -A14 "AssertionError\|TypeError\|ReferenceError\|Error:" /tmp/test-out.txt | grep -av "^--$" | tail -100
+          echo "--- end evidence ---"
+          exit $rc
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         if: always()
