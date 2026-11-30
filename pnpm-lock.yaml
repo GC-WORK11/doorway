@@ -97,7 +97,7 @@ importers:
         specifier: ^10.5.0
         version: 10.5.0(postcss@8.5.15)
       electron:
-        specifier: ^31.1.0
+        specifier: 31.7.7
         version: 31.7.7
       electron-builder:
         specifier: ^24.13.3
@@ -1622,6 +1622,7 @@ packages:
   eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
