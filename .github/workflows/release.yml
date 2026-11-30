@@ -32,8 +32,7 @@ jobs:
         working-directory: apps/desktop
         run: pnpm release --publish never
         env:
-          CSC_LINK: ''
-          CSC_KEY_PASSWORD: ''
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v2
         with:
