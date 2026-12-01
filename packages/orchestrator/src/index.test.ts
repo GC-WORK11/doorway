@@ -140,7 +140,7 @@ describe('Orchestrator', () => {
 
     expect(session.status).toBe('running');
     expect(session.command).toContain(process.execPath);
-    expect(chunks[0]?.text).toContain(process.execPath);
+    expect(chunks[0]?.text).toContain('agent command sent');
     expect(inputs[0]).toMatchObject({
       source: 'doorway',
       text: expect.stringContaining('agent'),
