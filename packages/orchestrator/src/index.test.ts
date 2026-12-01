@@ -143,7 +143,7 @@ describe('Orchestrator', () => {
     expect(chunks[0]?.text).toContain('agent command sent');
     expect(inputs[0]).toMatchObject({
       source: 'doorway',
-      text: expect.stringContaining('agent'),
+      text: expect.stringContaining(process.execPath),
     });
     expect(inputs[0]?.text.endsWith('\r')).toBe(true);
     expect(events.map((event) => event.type)).toContain('terminal.started');
