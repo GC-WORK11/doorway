@@ -203,8 +203,8 @@ export function ThreadCanvas() {
             />
           ) : timeline.length === 0 ? (
             <EmptyState
-              title="No thread messages"
-              body="Doorway only shows messages persisted for the selected thread."
+              title="This thread is ready"
+              body="Ask something below and the run begins here — every message, every terminal, exactly as it happened."
             />
           ) : lanes.length > 1 ? (
             <div className="thread-canvas-lanes">
