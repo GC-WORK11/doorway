@@ -139,8 +139,8 @@ describe('Orchestrator', () => {
     }[];
 
     expect(session.status).toBe('running');
-    expect(session.command).toContain('agent');
-    expect(chunks[0]?.text).toContain('agent');
+    expect(session.command).toContain(process.execPath);
+    expect(chunks[0]?.text).toContain(process.execPath);
     expect(inputs[0]).toMatchObject({
       source: 'doorway',
       text: expect.stringContaining('agent'),
@@ -1050,7 +1050,7 @@ describe('Orchestrator', () => {
     expect(terminalRow).toMatchObject({
       agent_run_id: runId,
     });
-    expect(terminalRow.command).toContain('agent');
+    expect(terminalRow.command).toContain(process.execPath);
     expect(runRow.terminal_session_id).toBe(run?.sessionId);
     expect(terminalProjection).toMatchObject({
       id: run?.sessionId,
