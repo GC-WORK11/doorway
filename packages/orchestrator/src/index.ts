@@ -613,7 +613,7 @@ export class Orchestrator {
    */
   private static commandResolvable(command: string): boolean {
     // explicit path: it either exists or it does not
-    if (/[\/]/.test(command)) {
+    if (command.includes('/') || command.includes(String.fromCharCode(92))) {
       try {
         fs.accessSync(command, fs.constants.X_OK);
         return true;
