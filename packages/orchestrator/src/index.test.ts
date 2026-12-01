@@ -1224,7 +1224,7 @@ function createTestAdapter(provider: string): IAgentAdapter {
 
     async buildLaunch(context: LaunchContext) {
       return {
-        command: 'agent',
+        command: process.execPath,
         args: [context.prompt],
         cwd: context.cwd,
         env: context.env ?? {},
