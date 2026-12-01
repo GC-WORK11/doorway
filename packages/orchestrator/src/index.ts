@@ -5,6 +5,8 @@
  * and coordinates the agent lifecycle.
  */
 
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import type Database from 'better-sqlite3';
 import { TaskGraphService, type TaskGraph } from './task-graph.js';
 import { ProjectMemoryLoader } from './memory.js';
@@ -603,12 +605,55 @@ export class Orchestrator {
     this.activeRuns.delete(runId);
   }
 
+    /**
+   * Whether the command the adapter wants to run can ever start on this
+   * machine. The launch path types the command into a shell PTY, so a
+   * missing binary fails inside the terminal where nothing interprets it —
+   * the honest place to learn it is before the terminal even opens.
+   */
+  private static commandResolvable(command: string): boolean {
+    // explicit path: it either exists or it does not
+    if (/[\/]/.test(command)) {
+      try {
+        fs.accessSync(command, fs.constants.X_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    const pathExt = (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM')
+      .split(';')
+      .filter(Boolean);
+    const exts = process.platform === 'win32' ? ['', ...pathExt] : [''];
+    for (const dir of (process.env.PATH || '').split(process.platform === 'win32' ? ';' : ':')) {
+      if (!dir) continue;
+      for (const ext of exts) {
+        try {
+          fs.accessSync(path.join(dir, command + ext), fs.constants.X_OK);
+          return true;
+        } catch {
+          // keep looking
+        }
+      }
+    }
+    return false;
+  }
+
   private async launchAdapterInTerminal(
     adapter: IAgentAdapter,
     run: OrchestratorRun,
     context: LaunchContext
   ): Promise<TerminalLaunchResult> {
     const spec = await adapter.buildLaunch(context);
+
+    if (!Orchestrator.commandResolvable(spec.command)) {
+      throw new Error(
+        `${spec.command} is not installed on this machine — ` +
+        `the ${adapter.name} run cannot start. Install the ${spec.command} CLI ` +
+        `or pick a provider that is available.`
+      );
+    }
+
     const result = await this.terminalManager.launch({
       cwd: spec.cwd,
       env: spec.env,
