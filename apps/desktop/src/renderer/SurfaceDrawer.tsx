@@ -26,7 +26,7 @@ import {
   latestProof,
   worktreeCleanStatusLabel,
   worktreeMergeScore,
-} from './App';
+} from './App.helpers';
 import {
   DiffPatch,
   ToolCapabilitiesPanel,

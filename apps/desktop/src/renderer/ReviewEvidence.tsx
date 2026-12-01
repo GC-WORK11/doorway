@@ -20,7 +20,7 @@ import {
   sortProofsByEvidenceTime,
   threadReplayVerificationFailureEventLabel,
   threadReplayVerificationSuccessEventLabel,
-} from './App';
+} from './App.helpers';
 
 export function ReviewEvidence({
   activeDiff = null,

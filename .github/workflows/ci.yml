@@ -41,7 +41,17 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run ESLint
-        run: pnpm lint
+        run: |
+          set +e
+          pnpm lint >/tmp/lint-out.txt 2>&1
+          rc=$?
+          echo "LINT-RC=$rc"
+          echo "--- first lines ---"
+          head -30 /tmp/lint-out.txt
+          echo "--- last lines ---"
+          tail -30 /tmp/lint-out.txt
+          echo "--- end evidence ---"
+          exit $rc
 
   test:
     name: Test
@@ -57,35 +67,29 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Run tests
-        run: pnpm test
+        run: |
+          set +e
+          pnpm build >/tmp/build-out.txt 2>&1
+          brc=$?
+          echo "BUILD-RC=$brc"
+          if [ $brc -ne 0 ]; then tail -20 /tmp/build-out.txt; exit $brc; fi
+          pnpm test >/tmp/test-out.txt 2>&1
+          rc=$?
+          echo "TEST-RC=$rc"
+          echo "--- raw head ---"
+          head -60 /tmp/test-out.txt
+          echo "--- raw tail ---"
+          tail -30 /tmp/test-out.txt
+          echo "--- failure evidence ---"
+          grep -a -B2 -A14 "AssertionError\|TypeError\|ReferenceError\|Error:" /tmp/test-out.txt | grep -av "^--$" | tail -100
+          echo "--- end evidence ---"
+          exit $rc
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage
           path: coverage/
-          retention-days: 7
-
-  build-ui:
-    name: Build UI
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
-      - name: Build @doorway/ui
-        run: pnpm --filter "@doorway/ui" build
-      - name: Upload dist
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-dist
-          path: packages/ui/dist/
           retention-days: 7
 
   build-desktop:
@@ -102,7 +106,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Build @doorway/desktop
-        run: pnpm --filter "@doorway/desktop" build
+        run: pnpm --filter "@doorway/desktop..." build
       - name: Upload dist
         uses: actions/upload-artifact@v4
         with:
