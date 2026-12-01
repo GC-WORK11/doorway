@@ -532,7 +532,7 @@ export function App() {
   const [projectPath, setProjectPath] = useState('');
   const [threadTitle, setThreadTitle] = useState('');
   const [sidebarSearch, setSidebarSearch] = useState('');
-  const [provider, setProvider] = useState('agy');
+  const [provider, setProvider] = useState('claude');
   const [modelId, setModelId] = useState('');
   const [composerMode, setComposerMode] = useState<AgentLaunchMode>('/build');
   const [permissionProfile, setPermissionProfile] = useState<AgentPermissionProfile>('ask-writes');

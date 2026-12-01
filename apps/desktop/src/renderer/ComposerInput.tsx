@@ -47,7 +47,7 @@ export function ComposerInput() {
 
   const readableProvider = provider
     ? provider.charAt(0).toUpperCase() + provider.slice(1)
-    : 'Adaptive';
+    : 'Claude';
 
   return (
     <motion.div
@@ -95,7 +95,7 @@ export function ComposerInput() {
               minWidth: '120px'
             }}
           >
-            {['adaptive', 'agy'].map((prov) => (
+            {['claude', 'codex', 'gemini', 'cursor', 'agy'].map((prov) => (
               <button
                 key={prov}
                 type="button"
@@ -108,11 +108,11 @@ export function ComposerInput() {
                   cursor: 'pointer',
                   borderRadius: '4px',
                   color: '#111',
-                  fontWeight: provider === prov || (prov === 'adaptive' && !provider) ? 'bold' : 'normal'
+                  fontWeight: (provider || 'claude') === prov ? 'bold' : 'normal'
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setProvider(prov === 'adaptive' ? '' : prov);
+                  setProvider(prov);
                   setShowModelDropdown(false);
                 }}
               >

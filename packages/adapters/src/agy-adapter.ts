@@ -30,7 +30,7 @@ export class AgyAdapter implements IAgentAdapter {
 
   constructor(config: AgyConfig = {}) {
     this.config = {
-      cliPath: config.cliPath ?? '/home/govinda/.local/bin/agy',
+      cliPath: config.cliPath ?? 'agy',
       extraArgs: config.extraArgs ?? [],
     };
   }
