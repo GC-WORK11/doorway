@@ -28,6 +28,7 @@ import {
   registerMeshAgent,
   routeTerminalActionBlocks,
   upsertAgentRunLaunch,
+  appendMessage,
 } from '@doorway/core';
 import { EnvironmentOverrider, type EnvOverride } from './env.js';
 import { BrainService } from './brain/brain-service.js';
@@ -403,6 +404,12 @@ export class Orchestrator {
       } catch (error) {
         run.status = 'failed';
         run.error = String(error);
+        appendMessage(
+          this.db,
+          run.threadId,
+          'system',
+          `The run could not start: ${error instanceof Error ? error.message : String(error)}`
+        );
       }
 
       runIds.push(runId);
@@ -507,6 +514,12 @@ export class Orchestrator {
     } catch (error) {
       run.status = 'failed';
       run.error = String(error);
+      appendMessage(
+        this.db,
+        run.threadId,
+        'system',
+        `The run could not start: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
 
     return runId;
