@@ -155,7 +155,6 @@ const doorwayAPI = {
   },
 
   // YC Pitch Demo specific operations
-  writeDemoGame: (projectPath) => ipcRenderer.invoke('project:write-demo-game', { projectPath }),
   openSystemBrowser: (url) => ipcRenderer.invoke('project:open-system-browser', { url }),
 };
 
