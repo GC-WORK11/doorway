@@ -69,6 +69,10 @@ jobs:
       - name: Run tests
         run: |
           set +e
+          pnpm build >/tmp/build-out.txt 2>&1
+          brc=$?
+          echo "BUILD-RC=$brc"
+          if [ $brc -ne 0 ]; then tail -20 /tmp/build-out.txt; exit $brc; fi
           pnpm test >/tmp/test-out.txt 2>&1
           rc=$?
           echo "TEST-RC=$rc"
