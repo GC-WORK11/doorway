@@ -139,11 +139,11 @@ describe('Orchestrator', () => {
     }[];
 
     expect(session.status).toBe('running');
-    expect(session.command).toContain('agent');
-    expect(chunks[0]?.text).toContain('agent');
+    expect(session.command).toContain(process.execPath);
+    expect(chunks[0]?.text).toContain('agent command sent');
     expect(inputs[0]).toMatchObject({
       source: 'doorway',
-      text: expect.stringContaining('agent'),
+      text: expect.stringContaining(process.execPath),
     });
     expect(inputs[0]?.text.endsWith('\r')).toBe(true);
     expect(events.map((event) => event.type)).toContain('terminal.started');
@@ -1050,7 +1050,7 @@ describe('Orchestrator', () => {
     expect(terminalRow).toMatchObject({
       agent_run_id: runId,
     });
-    expect(terminalRow.command).toContain('agent');
+    expect(terminalRow.command).toContain(process.execPath);
     expect(runRow.terminal_session_id).toBe(run?.sessionId);
     expect(terminalProjection).toMatchObject({
       id: run?.sessionId,
@@ -1224,7 +1224,7 @@ function createTestAdapter(provider: string): IAgentAdapter {
 
     async buildLaunch(context: LaunchContext) {
       return {
-        command: 'agent',
+        command: process.execPath,
         args: [context.prompt],
         cwd: context.cwd,
         env: context.env ?? {},
