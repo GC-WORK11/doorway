@@ -6,7 +6,10 @@
  */
 
 import { join, dirname } from 'node:path';
+<<<<<<< HEAD
 import { existsSync } from 'node:fs';
+=======
+>>>>>>> 88e81b04fba6c7a7c112bd9041ffab1c0402a590
 import { fileURLToPath } from 'node:url';
 import type { AgentEvent, IAgentAdapter, LaunchContext, LaunchSpec } from './types.js';
 
@@ -24,6 +27,7 @@ export class FixtureAgentAdapter implements IAgentAdapter {
   };
 
   async buildLaunch(context: LaunchContext): Promise<LaunchSpec> {
+<<<<<<< HEAD
     // The desktop main process is bundled to CJS, where import.meta.url is
     // undefined — so search the candidate locations a dev checkout can be
     // launched from, first hit wins.
@@ -46,6 +50,11 @@ export class FixtureAgentAdapter implements IAgentAdapter {
           `(looked in: ${candidates.join(', ')})`
       );
     }
+=======
+    // Resolve from this package's location — the main process cwd is wherever the user launched from.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const scriptPath = join(here, '..', '..', '..', 'examples', 'fixture-agent', 'dist', 'index.js');
+>>>>>>> 88e81b04fba6c7a7c112bd9041ffab1c0402a590
     const prompt =
       context.args?.find((a) => a.startsWith('--prompt='))?.split('=')[1] ?? 'default task';
 
