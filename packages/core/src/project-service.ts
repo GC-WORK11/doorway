@@ -27,10 +27,16 @@ export interface OpenProjectOptions {
 }
 
 export function openProject(db: Database.Database, options: OpenProjectOptions): DoorwayProject {
-  const projectPath = resolve(options.path);
-  if (!existsSync(projectPath)) {
-    throw new ValidationError('Project path does not exist.', { path: projectPath });
+  const requestedPath = resolve(options.path);
+  if (!existsSync(requestedPath)) {
+    throw new ValidationError('Project path does not exist.', { path: requestedPath });
   }
+
+  // A Doorway project is a repository, not a directory. Opening any
+  // subdirectory of a git repo resolves to the repo root, so the thread
+  // world, the lanes, and the merge gate all belong to one project per
+  // repo instead of splitting into parallel universes per directory.
+  const projectPath = findRepoRoot(requestedPath) ?? requestedPath;
 
   const now = toISOString(new Date());
   const existing = getProjectByPath(db, projectPath);
@@ -92,6 +98,17 @@ export function listProjects(db: Database.Database): readonly DoorwayProject[] {
 
 export function assertProjectExists(db: Database.Database, projectId: ProjectId): void {
   getProject(db, projectId);
+}
+
+
+function findRepoRoot(projectPath: string): string | undefined {
+  let dir = resolve(projectPath);
+  for (;;) {
+    if (existsSync(join(dir, '.git'))) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
 }
 
 function detectProjectMode(projectPath: string): ProjectMode {
