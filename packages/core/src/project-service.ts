@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import { basename, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import type { PackageManager, ProjectId } from '@doorway/protocol';
 import { NotFoundError, ValidationError } from './errors.js';
@@ -95,7 +95,16 @@ export function assertProjectExists(db: Database.Database, projectId: ProjectId)
 }
 
 function detectProjectMode(projectPath: string): ProjectMode {
-  return existsSync(resolve(projectPath, '.git')) ? 'git' : 'non_git';
+  // A user opens whatever directory they were standing in — often a
+  // subdirectory of the repo. Walk up until a .git appears or the
+  // filesystem root refuses to go higher.
+  let dir = resolve(projectPath);
+  for (;;) {
+    if (existsSync(join(dir, '.git'))) return 'git';
+    const parent = dirname(dir);
+    if (parent === dir) return 'non_git';
+    dir = parent;
+  }
 }
 
 function detectPackageManager(projectPath: string): PackageManager {
