@@ -14,6 +14,27 @@ if (!existsSync(outDir)) {
   mkdirSync(outDir, { recursive: true });
 }
 
+// The bundle follows workspace imports into packages/*/dist — if those
+// outputs are stale, the running app silently executes yesterday's code
+// while the source tree says otherwise. Compile the workspace packages
+// first so the bundle can only speak the present tense.
+const repoRoot = resolve(desktopDir, '..', '..');
+const tscBin = resolve(repoRoot, 'node_modules', 'typescript', 'bin', 'tsc');
+for (const pkg of ['protocol', 'core', 'adapters', 'orchestrator', 'git-engine']) {
+  const tsconfig = resolve(repoRoot, 'packages', pkg, 'tsconfig.json');
+  if (!existsSync(tsconfig)) continue;
+  try {
+    execSync([process.execPath, JSON.stringify(tscBin), '-p', JSON.stringify(tsconfig)].join(' '), {
+      cwd: repoRoot,
+      stdio: 'pipe',
+    });
+  } catch (err) {
+    console.error('[build-main] workspace compile failed for ' + pkg + ':');
+    console.error(String(err.stdout ?? err));
+    process.exit(1);
+  }
+}
+
 const files = ['index.ts'];
 
 for (const file of files) {
