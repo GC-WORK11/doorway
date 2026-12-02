@@ -129,6 +129,7 @@ export function ComposerDock() {
             <option value="claude">Claude Code</option>
             <option value="codex">Codex</option>
             <option value="generic">Generic CLI</option>
+            <option value="fixture-agent">Fixture Agent (deterministic)</option>
           </select>
           <select
             value={modelId}
