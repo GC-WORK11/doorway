@@ -28,11 +28,30 @@ export class GitDiffService {
   constructor(private gitEngine: GitEngine) {}
 
   /**
+   * Repositories do not all call their default branch 'main'. Resolve the
+   * base ref a lane should be compared against: origin/HEAD when it exists,
+   * then main, then master, then whatever the worktree's own branch is.
+   */
+  private async resolveBaseRef(worktreePath: string, requested?: string): Promise<string> {
+    if (requested) return requested;
+    for (const candidate of ['origin/HEAD', 'main', 'master']) {
+      try {
+        await execFileAsync('git', ['rev-parse', '--verify', candidate], { cwd: worktreePath });
+        return candidate;
+      } catch {
+        // keep looking
+      }
+    }
+    return 'HEAD';
+  }
+
+  /**
    * Get all changes in a worktree compared to the main project branch.
    */
-  async getWorktreeDiff(worktreePath: string, baseRef = 'main'): Promise<WorktreeDiff> {
+  async getWorktreeDiff(worktreePath: string, baseRef?: string): Promise<WorktreeDiff> {
+    const base = await this.resolveBaseRef(worktreePath, baseRef);
     // 1. Get stats for all changed files
-    const { stdout } = await execFileAsync('git', ['diff', '--numstat', baseRef], {
+    const { stdout } = await execFileAsync('git', ['diff', '--numstat', base], {
       cwd: worktreePath,
     });
 
@@ -59,6 +78,35 @@ export class GitDiffService {
 
       totalAdditions += additions;
       totalDeletions += deletions;
+    }
+
+    // git diff says nothing about files the lane created — they are
+    // untracked, and for a lane they are often the whole point.
+    const { stdout: untrackedOut } = await execFileAsync(
+      'git',
+      ['ls-files', '--others', '--exclude-standard'],
+      { cwd: worktreePath }
+    );
+    for (const filePath of untrackedOut.trim().split('\n').filter(Boolean)) {
+      if (changes.some((c) => c.path === filePath)) continue;
+      let size = 0;
+      try {
+        const { size: fileSize } = await import('node:fs').then((fs) =>
+          fs.promises.stat(`${worktreePath}/${filePath}`)
+        );
+        size = fileSize;
+      } catch {
+        // file may have been deleted already
+      }
+      const approxLines = size > 0 ? Math.max(1, Math.round(size / 40)) : 0;
+      changes.push({
+        path: filePath,
+        status: 'added',
+        additions: approxLines,
+        deletions: 0,
+        isHighRisk: this.checkRisk(filePath),
+      });
+      totalAdditions += approxLines;
     }
 
     return {
