@@ -373,9 +373,11 @@ export function ActiveWorktreeCapsule({
   const setSelectedWorktreePath = context?.setSelectedWorktreePath;
   const loadWorktreeDiff = context?.loadWorktreeDiff;
   const archiveWorktree = context?.archiveWorktree;
+  const runLaneTests = context?.runLaneTests;
   const terminalSessions = context?.allTerminalSessions ?? [];
   const activeThreadExists = context?.activeThreadExists ?? true;
   const [archivingPath, setArchivingPath] = useState<string | null>(null);
+  const [expandQuietLanes, setExpandQuietLanes] = useState(false);
 
   const lanes = worktrees.filter(
     (wt) => wt.branch.includes('doorway/') && wt.status !== 'archived'
@@ -433,11 +435,32 @@ export function ActiveWorktreeCapsule({
     }
   };
 
+  const laneIsLive = (worktreePath: string): boolean =>
+    terminalSessions.some(
+      (session: { workingDirectory?: string; status?: string }) =>
+        session.status === 'running' &&
+        typeof session.workingDirectory === 'string' &&
+        canonPath(session.workingDirectory) === canonPath(worktreePath)
+    );
+  const liveLanes = lanes.filter((wt) => laneIsLive(wt.path));
+  const quietLanes = lanes.filter((wt) => !laneIsLive(wt.path));
+  // A lane nobody is inside of is history, not noise: live lanes lead the
+  // capsule; the quiet ones stay one honest disclosure away — never hidden
+  // as if they did not happen, never shouting over the work that is alive.
+  const quietPreview = 3;
+  const hiddenQuietCount = Math.max(0, quietLanes.length - quietPreview);
+  const orderedLanes = expandQuietLanes
+    ? [...liveLanes, ...quietLanes]
+    : [...liveLanes, ...quietLanes.slice(0, quietPreview)];
+
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--worktree">
-      <div className="message-meta">{lanes.length === 1 ? 'Lane' : `${lanes.length} lanes`}</div>
+      <div className="message-meta">
+        {lanes.length === 1 ? 'Lane' : `${lanes.length} lanes`}
+        {quietLanes.length > 0 && liveLanes.length > 0 ? ` — ${liveLanes.length} live` : ''}
+      </div>
       <div className="worktree-feed" aria-label="Agent lanes">
-        {lanes.map((worktree) => {
+        {orderedLanes.map((worktree) => {
           const score = worktreeMergeScore(worktree, worktreeAssessments);
           const isSelected = worktree.path === selectedWorktreePath;
           return (
@@ -478,9 +501,38 @@ export function ActiveWorktreeCapsule({
               <div className="worktree-feed__meta">
                 {(() => {
                   const state = laneState(worktree.path);
-                  return state ? (
-                    <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
-                  ) : null;
+                  return (
+                    <>
+                      {state ? (
+                        <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
+                      ) : null}
+                      {runLaneTests && terminalSessions.some(
+                        (session: { workingDirectory?: string; status?: string }) =>
+                          session.status === 'running' &&
+                          typeof session.workingDirectory === 'string' &&
+                          canonPath(session.workingDirectory) === canonPath(worktree.path)
+                      ) && (
+                        <span
+                          className="worktree-lane-runtests"
+                          role="button"
+                          tabIndex={0}
+                          title="Type npm test into this lane's shell"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void runLaneTests(worktree.path).catch(() => undefined);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.stopPropagation();
+                              void runLaneTests(worktree.path).catch(() => undefined);
+                            }
+                          }}
+                        >
+                          run tests
+                        </span>
+                      )}
+                    </>
+                  );
                 })()}
                 {worktree.status && <span>{worktree.status}</span>}
                 {worktree.isActive && <span>active</span>}
@@ -489,6 +541,21 @@ export function ActiveWorktreeCapsule({
             </div>
           );
         })}
+        {hiddenQuietCount > 0 && (
+          <div
+            className="worktree-lane worktree-lane--quiet-expander"
+            role="button"
+            tabIndex={0}
+            onClick={() => setExpandQuietLanes((value) => !value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') setExpandQuietLanes((value) => !value);
+            }}
+          >
+            <div className="worktree-feed__meta">
+              <span>{expandQuietLanes ? 'collapse' : `… and ${hiddenQuietCount} more quiet lanes`}</span>
+            </div>
+          </div>
+        )}
       </div>
     </article>
   );

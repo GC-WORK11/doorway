@@ -1331,7 +1331,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1441,7 +1444,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1457,7 +1463,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1473,7 +1482,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1809,8 +1821,19 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
   const sessionToFileWatchers = new Map<string, FileDeltaWatcher>();
 
   // Forward terminal data to renderer and write output chunks to SQLite
+  const threadForSession = (sessionId: string): string | undefined => {
+    const mapped = sessionToThread.get(sessionId);
+    if (mapped) return mapped;
+    const row = db
+      .prepare(`SELECT thread_id FROM agent_runs WHERE terminal_session_id = ? LIMIT 1`)
+      .get(sessionId) as { thread_id?: string } | undefined;
+    return row?.thread_id;
+  };
+
   sessionManager.onData((sessionId, data, decodedChunk) => {
-    const threadId = sessionToThread.get(sessionId);
+    // Lane sessions never pass terminal:create — without the agent_runs
+    // join their output is invisible to proofs, chunks, and verdicts alike.
+    const threadId = threadForSession(sessionId);
     const chunk = threadId
       ? appendTerminalChunk(db, threadId as ThreadId, {
           sessionId: sessionId as TerminalSessionId,
@@ -1866,13 +1889,7 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
     // Lane sessions are spawned by the orchestrator and never pass through
     // terminal:create, so the in-memory map cannot know them — fall back to
     // the agent_runs join or their exits would never be recorded at all.
-    let threadId = sessionToThread.get(sessionId);
-    if (!threadId) {
-      const row = db
-        .prepare(`SELECT thread_id FROM agent_runs WHERE terminal_session_id = ? LIMIT 1`)
-        .get(sessionId) as { thread_id?: string } | undefined;
-      threadId = row?.thread_id;
-    }
+    const threadId = threadForSession(sessionId);
     console.log(`[Main] exit listener: session ${sessionId.slice(0, 16)} thread=${threadId ? threadId.slice(0, 20) : 'NONE'} code=${exitCode}`);
     const process = sessionToProcess.get(sessionId);
 

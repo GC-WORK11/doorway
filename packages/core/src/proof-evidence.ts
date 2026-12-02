@@ -88,6 +88,13 @@ export function recordTestFinished(
     return null;
   }
 
+  // A finished proof is immutable truth: a later exit or stray chunk must
+  // never overwrite a real verdict with 'unknown' — the lane's evidence
+  // is the strongest signal it earned, not the last noise it emitted.
+  if (proof.status !== 'pending' && proof.status !== 'running') {
+    return null;
+  }
+
   const status = statusFromExitCode(options.exitCode);
   const summary = options.summary ?? summaryFromExitCode(options.exitCode);
   const finishedAt = toISOString(new Date());
