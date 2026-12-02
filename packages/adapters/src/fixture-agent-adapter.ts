@@ -5,7 +5,8 @@
  * This adapter launches the @doorway/fixture-agent package.
  */
 
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { AgentEvent, IAgentAdapter, LaunchContext, LaunchSpec } from './types.js';
 
 export class FixtureAgentAdapter implements IAgentAdapter {
@@ -22,7 +23,9 @@ export class FixtureAgentAdapter implements IAgentAdapter {
   };
 
   async buildLaunch(context: LaunchContext): Promise<LaunchSpec> {
-    const scriptPath = join(process.cwd(), '../../examples/fixture-agent/dist/index.js');
+    // Resolve from this package's location — the main process cwd is wherever the user launched from.
+    const here = dirname(fileURLToPath(import.meta.url));
+    const scriptPath = join(here, '..', '..', '..', 'examples', 'fixture-agent', 'dist', 'index.js');
     const prompt =
       context.args?.find((a) => a.startsWith('--prompt='))?.split('=')[1] ?? 'default task';
 
