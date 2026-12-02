@@ -373,6 +373,7 @@ export function ActiveWorktreeCapsule({
   const setSelectedWorktreePath = context?.setSelectedWorktreePath;
   const loadWorktreeDiff = context?.loadWorktreeDiff;
   const archiveWorktree = context?.archiveWorktree;
+  const terminalSessions = context?.allTerminalSessions ?? [];
   const activeThreadExists = context?.activeThreadExists ?? true;
   const [archivingPath, setArchivingPath] = useState<string | null>(null);
 
@@ -382,6 +383,38 @@ export function ActiveWorktreeCapsule({
   if (lanes.length === 0) {
     return null;
   }
+
+  // The lane row must tell the lane's live truth: is something actually
+  // working in there right now? The terminal session knows — its status
+  // is honest since startup reconciliation stops pretending dead processes
+  // are alive. Windows path normalization applies here as everywhere.
+  const canonPath = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  const laneState = (worktreePath: string): { label: string; tone: string } | null => {
+    const key = canonPath(worktreePath);
+    const sessions = terminalSessions.filter(
+      (session: { workingDirectory?: string }) =>
+        typeof session.workingDirectory === 'string' && canonPath(session.workingDirectory) === key
+    );
+    if (sessions.length === 0) return null;
+    const latest = sessions[sessions.length - 1] as {
+      status?: string;
+      exitCode?: number;
+      detectedState?: string;
+    };
+    if (latest.status === 'running') {
+      // The shell being alive only means the shell is alive. What knows
+      // whether work is happening is whether output is flowing — chunk
+      // timestamps are facts, never inference dressed up as verdict.
+      const lastOutputAt = (latest as { lastOutputAt?: string }).lastOutputAt;
+      const silentForMs = lastOutputAt ? Date.now() - new Date(lastOutputAt).getTime() : Infinity;
+      if (silentForMs < 15000) return { label: 'working…', tone: 'running' };
+      if (latest.detectedState === 'stuck') return { label: 'stuck', tone: 'failed' };
+      return { label: 'quiet', tone: 'done' };
+    }
+    if (latest.exitCode === 0) return { label: 'exited clean', tone: 'done' };
+    if (typeof latest.exitCode === 'number') return { label: `exited ${latest.exitCode}`, tone: 'failed' };
+    return { label: 'no longer running', tone: 'lost' };
+  };
 
   const openLane = (path: string) => {
     setSelectedWorktreePath?.(path);
@@ -443,6 +476,12 @@ export function ActiveWorktreeCapsule({
                 )}
               </div>
               <div className="worktree-feed__meta">
+                {(() => {
+                  const state = laneState(worktree.path);
+                  return state ? (
+                    <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
+                  ) : null;
+                })()}
                 {worktree.status && <span>{worktree.status}</span>}
                 {worktree.isActive && <span>active</span>}
                 {isSelected && <span>diff below</span>}

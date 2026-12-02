@@ -257,6 +257,7 @@ interface DoorwayAPI {
   getTerminalBlocks(sessionId: string): Promise<TerminalBlock[]>;
   getTerminalInputs(sessionId: string): Promise<TerminalInputProjection[]>;
   listTerminals(threadId: string): Promise<TerminalProjection[]>;
+  listAllTerminals(): Promise<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>;
 
   listWorktrees(): Promise<WorktreeProjection[]>;
   getWorktreeDiff(path: string, threadId?: string): Promise<DiffProjection>;
@@ -417,6 +418,7 @@ export function createUnavailableDoorwayAPI(): DoorwayAPI {
     getTerminalBlocks: async () => [],
     getTerminalInputs: async () => [],
     listTerminals: async () => [],
+    listAllTerminals: async () => [],
 
     listWorktrees: async () => [],
     getWorktreeDiff: async () => bridgeUnavailable('getWorktreeDiff'),
@@ -479,6 +481,7 @@ export function useDoorway() {
   const [agentEvents, setAgentEvents] = useState<readonly LiveAgentEvent[]>([]);
   const [activeTerminalSessionId, setActiveTerminalSessionId] = useState<string | null>(null);
   const [terminalSessions, setTerminalSessions] = useState<TerminalProjection[]>([]);
+  const [allTerminalSessions, setAllTerminalSessions] = useState<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>([]);
   const [terminalTranscript, setTerminalTranscript] = useState<TranscriptChunk[]>([]);
   const [terminalBlocks, setTerminalBlocks] = useState<TerminalBlock[]>([]);
   const [terminalInputs, setTerminalInputs] = useState<TerminalInputProjection[]>([]);
@@ -578,6 +581,7 @@ export function useDoorway() {
           api.getThreadOperationalMemory(activeThread.id),
           api.getThreadTaskGraphs(activeThread.id),
           api.listTerminals(activeThread.id),
+          api.listAllTerminals(),
         ]).then(
           ([
             nextPeerMessages,
@@ -586,6 +590,7 @@ export function useDoorway() {
             nextOperationalMemory,
             nextTaskGraphs,
             nextTerminalSessions,
+            nextAllTerminalSessions,
           ]) => {
             setPeerMessages(nextPeerMessages);
             setThreadEvents(nextEvents);
@@ -593,6 +598,7 @@ export function useDoorway() {
             setOperationalMemory(nextOperationalMemory);
             setTaskGraphs(nextTaskGraphs);
             setTerminalSessions(nextTerminalSessions);
+            setAllTerminalSessions(nextAllTerminalSessions);
             if (activeProject) {
               void loadProjectFiles(activeProject.path);
             }
@@ -693,6 +699,10 @@ export function useDoorway() {
   const loadWorktrees = useCallback(async () => {
     try {
       setWorktrees(await api.listWorktrees());
+      // Lane truth is thread-agnostic: whenever lanes refresh, their live
+      // state refreshes with them — a lane thinking in another thread is
+      // still a lane thinking.
+      setAllTerminalSessions(await api.listAllTerminals());
     } catch (err) {
       console.error('Failed to load worktrees:', err);
     }
@@ -1505,6 +1515,7 @@ export function useDoorway() {
     agentEvents,
     activeTerminalSessionId,
     terminalSessions,
+    allTerminalSessions,
     terminalTranscript,
     terminalBlocks,
     terminalInputs,

@@ -31,7 +31,7 @@ export interface TerminalSessionHandle {
   resize(cols: number, rows: number): void;
   write(data: string): void;
   onData(callback: (data: string) => void): () => void;
-  onExit(callback: (exitCode: number, signal: string | null) => void): () => void;
+  onExit(callback: (exitCode: number | undefined, signal: string | null) => void): () => void;
   kill(signal?: number): void;
 }
 
