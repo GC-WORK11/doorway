@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import type {
   CompactCheckpointProjection,
   DiffProjection,
@@ -468,10 +468,41 @@ export function MergeReviewCapsule({
 }: {
   readonly mergeAssessments: readonly MergeAssessmentProjection[];
 }) {
+  // The diff is the decision: a review that only displays status but offers
+  // no way to act on it is a spectator, not a gate. When an assessment lacks
+  // approval, the capsule itself carries the approve control.
+  let context: any = undefined;
+  try {
+    context = useHarnessState();
+  } catch {
+    // Safe fallback for isolated unit tests
+  }
+  const worktrees = context?.worktrees ?? [];
+  const approveWorktreeMerge = context?.approveWorktreeMerge;
+  const [approvingTask, setApprovingTask] = useState<string | null>(null);
+  const [approveError, setApproveError] = useState<string | null>(null);
+
   const assessments = latestMergeReviewAssessments(mergeAssessments);
   if (assessments.length === 0) {
     return null;
   }
+
+  const worktreeForTask = (taskId: string) =>
+    worktrees.find((wt: { branch?: string }) => typeof wt.branch === 'string' && wt.branch.includes(taskId));
+
+  const approve = async (taskId: string) => {
+    const wt = worktreeForTask(taskId);
+    if (!wt || !approveWorktreeMerge) return;
+    setApproveError(null);
+    setApprovingTask(taskId);
+    try {
+      await approveWorktreeMerge(wt.path);
+    } catch (err) {
+      setApproveError(err instanceof Error ? err.message : 'Approval failed');
+    } finally {
+      setApprovingTask(null);
+    }
+  };
 
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--merge-review">
@@ -489,8 +520,19 @@ export function MergeReviewCapsule({
             {assessment.highRiskFiles.length > 0 && (
               <small>{assessment.highRiskFiles.length} high-risk files</small>
             )}
+            {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
+              <button
+                className="merge-review-approve"
+                type="button"
+                disabled={approvingTask !== null}
+                onClick={() => void approve(assessment.taskId)}
+              >
+                {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
+              </button>
+            )}
           </div>
         ))}
+        {approveError && <small className="merge-review-error">{approveError}</small>}
       </div>
     </article>
   );

@@ -1309,8 +1309,10 @@ function registerMergeHandlers(
     const proofs = listProofs(db, threadId);
     const latestProof = proofs[proofs.length - 1];
     const testsPassed = latestProof?.status === 'pass';
+    // Approval is scoped to the lane being merged: a receipt for task A
+    // must never count as approval for task B, or the gate is lying.
     const hasApproval = listPermissionReceipts(db, threadId).some(
-      (receipt) => receipt.decision === 'approved'
+      (receipt) => receipt.decision === 'approved' && receipt.taskId === taskId
     );
 
     let score: 'blocked' | 'ready' | 'reviewable' | 'risky' = 'ready';

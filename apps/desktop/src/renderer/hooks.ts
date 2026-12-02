@@ -1131,9 +1131,20 @@ export function useDoorway() {
   const approveWorktreeMerge = useCallback(
     async (worktreePath: string) => {
       if (!activeThread) throw new Error('Select a thread first');
-      return api.approveWorktreeMerge({ threadId: activeThread.id, worktreePath });
+      const receipt = await api.approveWorktreeMerge({ threadId: activeThread.id, worktreePath });
+      // Assessments are snapshots: the approval does not rewrite history, it
+      // earns a new evaluation. Re-evaluate so the capsule speaks the truth
+      // of the lane as it now stands.
+      try {
+        await api.evaluateMergeReadiness({ threadId: activeThread.id, worktreePath });
+      } catch {
+        // The approval is recorded either way; a failed re-evaluation must
+        // not masquerade as a failed approval.
+      }
+      await loadMergeAssessments(activeThread.id);
+      return receipt;
     },
-    [activeThread]
+    [activeThread, loadMergeAssessments]
   );
 
   const decidePermission = useCallback(
