@@ -59,7 +59,7 @@ import {
   CodexCliAdapter,
   CursorAdapter,
   GeminiAdapter,
-  AgyAdapter,
+  AgyAdapter, FixtureAgentAdapter,
 } from '@doorway/adapters';
 import {
   captureProcessTree,
@@ -1589,6 +1589,7 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
   orchestrator.registerAdapter(new CursorAdapter());
   orchestrator.registerAdapter(new GeminiAdapter());
   orchestrator.registerAdapter(new AgyAdapter());
+  orchestrator.registerAdapter(new FixtureAgentAdapter());
 
   // Track active terminal sessions associated with threads
   const sessionToThread = new Map<string, string>();

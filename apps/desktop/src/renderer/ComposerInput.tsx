@@ -95,7 +95,7 @@ export function ComposerInput() {
               minWidth: '120px'
             }}
           >
-            {['claude', 'codex', 'gemini', 'cursor', 'agy'].map((prov) => (
+            {['claude', 'codex', 'gemini', 'cursor', 'agy', 'fixture-agent'].map((prov) => (
               <button
                 key={prov}
                 type="button"
