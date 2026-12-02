@@ -85,6 +85,7 @@ const doorwayAPI = {
   exportRollbackPatch: (req) => ipcRenderer.invoke('worktree:export-rollback-patch', req),
   evaluateMergeReadiness: (req) => ipcRenderer.invoke('merge:evaluate-readiness', req),
   approveWorktreeMerge: (req) => ipcRenderer.invoke('merge:approve-worktree', req),
+  rejectWorktreeMerge: (req) => ipcRenderer.invoke('merge:reject-worktree', req),
   createIntegrationMerge: (req) => ipcRenderer.invoke('merge:create-integration', req),
 
   // Subscriptions
