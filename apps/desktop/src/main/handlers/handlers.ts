@@ -4,6 +4,7 @@
  * All IPC handlers organized by domain.
  */
 
+import { execSync } from 'node:child_process';
 import { ipcMain, BrowserWindow, clipboard, shell, dialog } from 'electron';
 import {
   ProjectService,
@@ -1090,6 +1091,65 @@ function registerTerminalHandlers(
   ipcMain.handle('terminal:list', async (_event, { threadId }) => {
     return listTerminalProjections(db, threadId);
   });
+
+  // Lanes are global objects, not thread-scoped ones: the live truth of a
+  // lane (is anything actually working in there) must not depend on which
+  // thread the human happens to be viewing. The lane capsule reads this
+  // thread-agnostic projection; the per-thread list above stays for the
+  // thread's own terminal views.
+  ipcMain.handle('terminal:list-all', async () => {
+    const rows = db
+      .prepare(
+        `SELECT id, status, exit_code, working_directory, pid
+         FROM terminal_sessions
+         ORDER BY rowid ASC`
+      )
+      .all() as Array<{
+        id: string;
+        status: string;
+        exit_code: number | null;
+        working_directory: string | null;
+        pid: number | null;
+      }>;
+    // Process liveness is the wrong signal for whether a lane is thinking:
+    // lane terminals are interactive shells, and the shell outlives the work
+    // typed into it. The honest signal is the semantic state detector —
+    // thinking/outputting means working, anything quieter means not.
+    const latestStateBySession = new Map<string, string>();
+    const stateEvents = db
+      .prepare(`SELECT payload FROM events WHERE type = 'terminal.state' ORDER BY rowid ASC`)
+      .all() as Array<{ payload: string }>;
+    for (const event of stateEvents) {
+      try {
+        const parsed = JSON.parse(event.payload) as {
+          sessionId?: string;
+          detection?: { state?: string };
+        };
+        if (parsed.sessionId && parsed.detection?.state) {
+          latestStateBySession.set(parsed.sessionId, parsed.detection.state);
+        }
+      } catch {
+        // malformed event payload — skip, never lie about it
+      }
+    }
+    // The most honest signal of all: is output actually flowing? Chunk
+    // timestamps are facts, not inference — a lane with output in the last
+    // few seconds is working, a lane silent longer is quiet. Never dress
+    // silence up as failure or failure as completion.
+    const lastChunkRows = db
+      .prepare(`SELECT session_id, MAX(created_at) AS last_at FROM terminal_chunks GROUP BY session_id`)
+      .all() as Array<{ session_id: string; last_at: string | null }>;
+    const lastChunkBySession = new Map(lastChunkRows.map((row) => [row.session_id, row.last_at]));
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status,
+      exitCode: row.exit_code ?? undefined,
+      workingDirectory: row.working_directory ?? undefined,
+      pid: row.pid ?? undefined,
+      detectedState: latestStateBySession.get(row.id),
+      lastOutputAt: lastChunkBySession.get(row.id) ?? undefined,
+    }));
+  });
 }
 
 // ============================================================================
@@ -1617,6 +1677,78 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
   const diffService = new GitDiffService(gitEngine);
   const testCommandDiscovery = new TestCommandDiscoveryService();
   const sessionManager = new SessionManager();
+
+  // Startup reconciliation: terminal sessions outlive the processes they
+  // describe. When Doorway restarts, every session whose process died with
+  // the previous instance would otherwise read 'running' forever — the
+  // cockpit would call dead lanes alive, which is exactly the theater the
+  // product exists to prevent. Any live-marked session whose pid is gone
+  // is reconciled to stopped before the first window paints. (pid reuse
+  // can theoretically fool the liveness probe; the window is small and
+  // the failure direction is a lane that looks alive one extra restart.)
+  try {
+    // process.kill(pid, 0) is NOT a liveness probe on Windows (OpenProcess
+    // succeeds while the parent holds the handle). tasklist tells the truth;
+    // POSIX keeps the signal-0 idiom.
+    const pidAlive = (pid: number): boolean => {
+      if (process.platform === 'win32') {
+        try {
+          const out = execSync(`tasklist /FI "PID eq ${pid}" /FO CSV /NH`, {
+            encoding: 'utf-8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+            timeout: 5000,
+          });
+          return out.includes(`"${pid}"`);
+        } catch {
+          return false;
+        }
+      }
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (err) {
+        return (err as NodeJS.ErrnoException).code === 'EPERM';
+      }
+    };
+    const liveRows = db
+      .prepare(
+        `SELECT ts.id AS session_id, ts.pid, ar.thread_id AS thread_id
+         FROM terminal_sessions ts
+         LEFT JOIN agent_runs ar ON ar.terminal_session_id = ts.id
+         WHERE ts.status IN ('running', 'launched', 'pending', 'input')`
+      )
+      .all() as Array<{ session_id: string; pid: number | null; thread_id: string | null }>;
+    let reconciled = 0;
+    for (const row of liveRows) {
+      const alive = row.pid !== null && pidAlive(row.pid);
+      if (!alive) {
+        if (row.thread_id) {
+          try {
+            recordTerminalStopped(db, row.thread_id as ThreadId, {
+              sessionId: row.session_id as TerminalSessionId,
+              exitCode: undefined,
+              signal: undefined,
+            });
+            reconciled += 1;
+            continue;
+          } catch {
+            // fall through to the direct update
+          }
+        }
+        db.prepare(`UPDATE terminal_sessions SET status = 'stopped', stopped_at = ? WHERE id = ?`).run(
+          new Date().toISOString(),
+          row.session_id
+        );
+        reconciled += 1;
+      }
+    }
+    if (reconciled > 0) {
+      console.log(`[Main] Reconciled ${reconciled} orphaned terminal session(s) to stopped on startup`);
+    }
+  } catch (err) {
+    console.error('[Main] Terminal session reconciliation failed:', err);
+  }
+
   const scheduler = new SchedulerRuntime(db, { terminalManager: sessionManager, cwd });
 
   // Fault Recovery Service - auto-detect crashes and retries
@@ -1731,7 +1863,17 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
 
   // Track session exits and record stopped in SQLite
   sessionManager.onExit(async (sessionId, exitCode, signal) => {
-    const threadId = sessionToThread.get(sessionId);
+    // Lane sessions are spawned by the orchestrator and never pass through
+    // terminal:create, so the in-memory map cannot know them — fall back to
+    // the agent_runs join or their exits would never be recorded at all.
+    let threadId = sessionToThread.get(sessionId);
+    if (!threadId) {
+      const row = db
+        .prepare(`SELECT thread_id FROM agent_runs WHERE terminal_session_id = ? LIMIT 1`)
+        .get(sessionId) as { thread_id?: string } | undefined;
+      threadId = row?.thread_id;
+    }
+    console.log(`[Main] exit listener: session ${sessionId.slice(0, 16)} thread=${threadId ? threadId.slice(0, 20) : 'NONE'} code=${exitCode}`);
     const process = sessionToProcess.get(sessionId);
 
     // Fault Detection - detect crash/timeout/OOM from exit

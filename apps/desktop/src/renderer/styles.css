@@ -4512,6 +4512,19 @@ body {
   opacity: 0.5;
   cursor: default;
 }
+.worktree-lane-state--running {
+  color: #1a7f37;
+  font-weight: 500;
+}
+.worktree-lane-state--done {
+  color: #6a6a6a;
+}
+.worktree-lane-state--failed {
+  color: #b3261e;
+}
+.worktree-lane-state--lost {
+  color: #9a6700;
+}
 .merge-review-actions {
   display: flex;
   gap: 8px;
