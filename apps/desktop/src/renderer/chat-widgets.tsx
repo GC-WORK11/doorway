@@ -793,7 +793,7 @@ export function ApprovalHistoryCapsule({
           <div className="approval-row" data-decision={receipt.decision} key={receipt.id}>
             <div>
               <strong>{receipt.decision}</strong>
-              <span>{receipt.riskCategory}</span>
+              <span>{receipt.riskCategory.replace(/_/g, ' ')}</span>
             </div>
             <small>{receipt.command}</small>
             {receipt.userNotes && <small>{receipt.userNotes}</small>}
