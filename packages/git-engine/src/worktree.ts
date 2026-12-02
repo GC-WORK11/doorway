@@ -142,7 +142,10 @@ export async function createWorktree(options: CreateWorktreeOptions): Promise<Wo
 
   const repoRoot = await validateGitRepo(projectPath);
   const worktreeBranch = generateDoorwayBranch(taskId) + (branchName ? `/${branchName}` : '');
-  const actualWorktreePath = worktreePath ?? generateWorktreePath(projectPath, taskId, branchName);
+  // Workspaces must live outside the repository itself — a lane directory
+  // inside the repo tree shows up as untracked content forever, and the
+  // merge gate's cleanliness check could never pass again.
+  const actualWorktreePath = worktreePath ?? generateWorktreePath(repoRoot, taskId, branchName);
 
   // Check if branch already exists
   if (await branchExists(repoRoot, worktreeBranch)) {
