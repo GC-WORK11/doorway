@@ -1251,6 +1251,29 @@ export function useDoorway() {
     [activeThread, loadWorktrees, selectedWorktreePath]
   );
 
+  const runLaneTests = useCallback(
+    async (worktreePath: string) => {
+      if (!activeThread) throw new Error('Select a thread first');
+      const canon = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+      const key = canon(worktreePath);
+      const sessions = allTerminalSessions.filter(
+        (session) =>
+          typeof session.workingDirectory === 'string' &&
+          canon(session.workingDirectory) === key &&
+          session.status === 'running'
+      );
+      if (sessions.length === 0) throw new Error('No running shell in this lane');
+      const session = sessions[sessions.length - 1];
+      // A real keystroke into the lane's own shell — the proof chain picks it
+      // up exactly as if the human typed it, because that is what it is.
+      await api.writeTerminal(session.id, 'npm test\r', {
+        source: 'user',
+        threadId: activeThread.id,
+      });
+    },
+    [activeThread, allTerminalSessions]
+  );
+
   const createHandoff = useCallback(
     async (worktreePath?: string, targetProvider?: string) => {
       if (!activeThread) throw new Error('Select a thread first');
@@ -1559,6 +1582,7 @@ export function useDoorway() {
     createIntegrationMerge,
     forkWorktree,
     archiveWorktree,
+    runLaneTests,
     exportRollbackPatch: activeThread
       ? (worktreePath: string) =>
           api.exportRollbackPatch({ threadId: activeThread.id, worktreePath })
