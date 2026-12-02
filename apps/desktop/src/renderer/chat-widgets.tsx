@@ -361,27 +361,95 @@ export function ActiveWorktreeCapsule({
   readonly selectedWorktreePath: string | null;
   readonly worktreeAssessments: ReadonlyMap<string, MergeAssessmentProjection>;
 }) {
-  const worktree = selectedWorktree(worktrees, selectedWorktreePath);
-  if (!worktree) {
+  // Every lane is a first-class citizen of the thread: the concept is
+  // parallel lanes you can watch, not one hidden selection behind a drawer.
+  // Clicking a lane selects it and loads its diff into the thread.
+  let context: any = undefined;
+  try {
+    context = useHarnessState();
+  } catch {
+    // Safe fallback for isolated unit tests
+  }
+  const setSelectedWorktreePath = context?.setSelectedWorktreePath;
+  const loadWorktreeDiff = context?.loadWorktreeDiff;
+  const archiveWorktree = context?.archiveWorktree;
+  const activeThreadExists = context?.activeThreadExists ?? true;
+  const [archivingPath, setArchivingPath] = useState<string | null>(null);
+
+  const lanes = worktrees.filter(
+    (wt) => wt.branch.includes('doorway/') && wt.status !== 'archived'
+  );
+  if (lanes.length === 0) {
     return null;
   }
 
-  const score = worktreeMergeScore(worktree, worktreeAssessments);
+  const openLane = (path: string) => {
+    setSelectedWorktreePath?.(path);
+    void loadWorktreeDiff?.(path);
+  };
+
+  const archiveLane = async (path: string) => {
+    if (!archiveWorktree) return;
+    setArchivingPath(path);
+    try {
+      await archiveWorktree(path);
+    } catch {
+      // The hook surfaces the error in the thread banner — no second voice here.
+    } finally {
+      setArchivingPath(null);
+    }
+  };
 
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--worktree">
-      <div className="message-meta">Active worktree</div>
-      <div className="worktree-feed" aria-label="Active worktree">
-        <div className="worktree-feed__header">
-          <strong>{worktree.branch}</strong>
-          <span className={`merge-badge merge-badge--${score}`}>{score}</span>
-        </div>
-        <small>{worktree.path}</small>
-        <div className="worktree-feed__meta">
-          {worktree.status && <span>{worktree.status}</span>}
-          {worktree.commit && <span>{worktree.commit}</span>}
-          {worktree.isActive && <span>active</span>}
-        </div>
+      <div className="message-meta">{lanes.length === 1 ? 'Lane' : `${lanes.length} lanes`}</div>
+      <div className="worktree-feed" aria-label="Agent lanes">
+        {lanes.map((worktree) => {
+          const score = worktreeMergeScore(worktree, worktreeAssessments);
+          const isSelected = worktree.path === selectedWorktreePath;
+          return (
+            <div
+              className={`worktree-lane${isSelected ? ' worktree-lane--selected' : ''}`}
+              key={worktree.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => openLane(worktree.path)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') openLane(worktree.path);
+              }}
+            >
+              <div className="worktree-feed__header">
+                <strong>{worktree.branch.replace(/^refs\/heads\/doorway\//, '')}</strong>
+                <span className={`merge-badge merge-badge--${score}`}>{score}</span>
+                {archiveWorktree && activeThreadExists && (
+                  <span
+                    className="worktree-lane-archive"
+                    role="button"
+                    tabIndex={0}
+                    title="Archive lane"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void archiveLane(worktree.path);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.stopPropagation();
+                        void archiveLane(worktree.path);
+                      }
+                    }}
+                  >
+                    {archivingPath === worktree.path ? '…' : '×'}
+                  </span>
+                )}
+              </div>
+              <div className="worktree-feed__meta">
+                {worktree.status && <span>{worktree.status}</span>}
+                {worktree.isActive && <span>active</span>}
+                {isSelected && <span>diff below</span>}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </article>
   );
@@ -479,7 +547,9 @@ export function MergeReviewCapsule({
   }
   const worktrees = context?.worktrees ?? [];
   const approveWorktreeMerge = context?.approveWorktreeMerge;
+  const rejectWorktreeMerge = context?.rejectWorktreeMerge;
   const [approvingTask, setApprovingTask] = useState<string | null>(null);
+  const [rejectingTask, setRejectingTask] = useState<string | null>(null);
   const [approveError, setApproveError] = useState<string | null>(null);
 
   const assessments = latestMergeReviewAssessments(mergeAssessments);
@@ -504,6 +574,20 @@ export function MergeReviewCapsule({
     }
   };
 
+  const reject = async (taskId: string) => {
+    const wt = worktreeForTask(taskId);
+    if (!wt || !rejectWorktreeMerge) return;
+    setApproveError(null);
+    setRejectingTask(taskId);
+    try {
+      await rejectWorktreeMerge(wt.path);
+    } catch (err) {
+      setApproveError(err instanceof Error ? err.message : 'Rejection failed');
+    } finally {
+      setRejectingTask(null);
+    }
+  };
+
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--merge-review">
       <div className="message-meta">Merge review</div>
@@ -520,16 +604,28 @@ export function MergeReviewCapsule({
             {assessment.highRiskFiles.length > 0 && (
               <small>{assessment.highRiskFiles.length} high-risk files</small>
             )}
-            {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
-              <button
-                className="merge-review-approve"
-                type="button"
-                disabled={approvingTask !== null}
-                onClick={() => void approve(assessment.taskId)}
-              >
-                {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
-              </button>
-            )}
+            <div className="merge-review-actions">
+              {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
+                <button
+                  className="merge-review-approve"
+                  type="button"
+                  disabled={approvingTask !== null || rejectingTask !== null}
+                  onClick={() => void approve(assessment.taskId)}
+                >
+                  {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
+                </button>
+              )}
+              {rejectWorktreeMerge && worktreeForTask(assessment.taskId) && (
+                <button
+                  className="merge-review-reject"
+                  type="button"
+                  disabled={approvingTask !== null || rejectingTask !== null}
+                  onClick={() => void reject(assessment.taskId)}
+                >
+                  {rejectingTask === assessment.taskId ? 'Rejecting…' : 'Reject'}
+                </button>
+              )}
+            </div>
           </div>
         ))}
         {approveError && <small className="merge-review-error">{approveError}</small>}

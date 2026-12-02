@@ -4476,3 +4476,87 @@ body {
   color: #3f3f46 !important;
 }
 
+
+.worktree-lane {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.worktree-lane:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.worktree-lane--selected {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.02);
+}
+.merge-review-approve {
+  margin-top: 6px;
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.merge-review-approve:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.merge-review-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.merge-review-actions .merge-review-approve {
+  margin-top: 0;
+}
+.merge-review-reject {
+  background: transparent;
+  color: #8a8a8a;
+  border: 1px solid #d8d8d8;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.merge-review-reject:hover {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+.merge-review-reject:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.merge-review-error {
+  color: #b00020;
+}
+
+.worktree-lane-archive {
+  margin-left: auto;
+  opacity: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.45);
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.worktree-lane:hover .worktree-lane-archive {
+  opacity: 1;
+}
+.worktree-lane-archive:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.8);
+}

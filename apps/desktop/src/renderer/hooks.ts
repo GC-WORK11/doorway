@@ -281,6 +281,10 @@ interface DoorwayAPI {
     threadId: string;
     worktreePath: string;
   }): Promise<PermissionReceiptProjection>;
+  rejectWorktreeMerge(req: {
+    threadId: string;
+    worktreePath: string;
+  }): Promise<PermissionReceiptProjection>;
   createIntegrationMerge(req: {
     threadId: string;
     worktreePath: string;
@@ -422,6 +426,7 @@ export function createUnavailableDoorwayAPI(): DoorwayAPI {
     exportRollbackPatch: async () => bridgeUnavailable('exportRollbackPatch'),
     evaluateMergeReadiness: async () => bridgeUnavailable('evaluateMergeReadiness'),
     approveWorktreeMerge: async () => bridgeUnavailable('approveWorktreeMerge'),
+    rejectWorktreeMerge: async () => bridgeUnavailable('rejectWorktreeMerge'),
     createIntegrationMerge: async () => bridgeUnavailable('createIntegrationMerge'),
 
     onAgentEvent: noopSubscription,
@@ -1147,6 +1152,22 @@ export function useDoorway() {
     [activeThread, loadMergeAssessments]
   );
 
+  const rejectWorktreeMerge = useCallback(
+    async (worktreePath: string) => {
+      if (!activeThread) throw new Error('Select a thread first');
+      const receipt = await api.rejectWorktreeMerge({ threadId: activeThread.id, worktreePath });
+      try {
+        await api.evaluateMergeReadiness({ threadId: activeThread.id, worktreePath });
+      } catch {
+        // The rejection is recorded either way; a failed re-evaluation must
+        // not masquerade as a failed rejection.
+      }
+      await loadMergeAssessments(activeThread.id);
+      return receipt;
+    },
+    [activeThread, loadMergeAssessments]
+  );
+
   const decidePermission = useCallback(
     async (req: {
       decision: PermissionDecision;
@@ -1273,6 +1294,9 @@ export function useDoorway() {
         });
       } else throw new Error('Select a project or thread first');
 
+      // A launch spawns a lane — the lane list must speak the present tense
+      // without making the user re-select the thread.
+      void loadWorktrees();
       const refreshThreadId = launchThreadRefreshId(activeThread, result.threadId);
       if (result.threadId) {
         const launchedThread = await api.getThread(result.threadId);
@@ -1314,7 +1338,7 @@ export function useDoorway() {
       loadToolLanes,
       loadOperationalMemory,
       loadCompactCheckpoints,
-    ]
+    , loadWorktrees]
   );
 
   const launchBestOfN = useCallback(
@@ -1486,6 +1510,7 @@ export function useDoorway() {
     terminalInputs,
     worktrees,
     selectedWorktreePath,
+    setSelectedWorktreePath,
     activeDiff,
     browserState,
     browserActions,
@@ -1515,6 +1540,7 @@ export function useDoorway() {
     loadWorktreeDiff,
     evaluateMergeReadiness,
     approveWorktreeMerge,
+    rejectWorktreeMerge,
     createIntegrationMerge,
     forkWorktree,
     archiveWorktree,

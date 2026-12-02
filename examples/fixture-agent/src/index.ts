@@ -59,7 +59,7 @@ function parseArguments(): FixtureAgentOptions {
   ];
 
   return {
-    prompt: values.prompt ?? '',
+    prompt: values.prompt ?? process.env.DOORWAY_PROMPT ?? '',
     exitCode: parseInt(values['exit-code'] ?? '0', 10),
     editFile: values.edit,
     sleepMs: parseInt(values.sleep ?? '100', 10),

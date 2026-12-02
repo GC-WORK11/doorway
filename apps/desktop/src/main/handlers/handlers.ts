@@ -104,6 +104,7 @@ import {
   assertCleanForkSource,
   assertCleanArchiveSource,
   buildWorktreeMergeApproval,
+  buildWorktreeMergeRejection,
   latestMergeAssessmentForTask,
   assertReadyForIntegrationMerge,
   selectPostMergeTestCommand,
@@ -1306,27 +1307,53 @@ function registerMergeHandlers(
     const highRiskFiles = diff.changes
       .filter((change) => isHighRiskFile(change.path))
       .map((change) => change.path);
-    const proofs = listProofs(db, threadId);
-    const latestProof = proofs[proofs.length - 1];
+    // Test proofs are scoped to the lane being merged, not the thread: a
+    // proof only speaks for a lane if it was recorded in a terminal whose
+    // working directory is inside that lane's worktree. A pass in lane A
+    // must never green-light lane B.
+    const proofRows = db
+      .prepare(
+        `SELECT tp.status, tp.summary, tp.label, tp.exit_code, ts.working_directory AS cwd
+         FROM test_proofs tp
+         JOIN terminal_sessions ts ON ts.id = tp.terminal_session_id
+         WHERE tp.thread_id = ?
+         ORDER BY tp.rowid ASC`
+      )
+      .all(threadId) as Array<{ status: string; summary?: string; label?: string; cwd: string }>;
+    // Windows path normalization is a bug family: terminals record
+    // backslash cwds while IPC callers speak forward slashes — compare
+    // both sides in one canonical form or the proof never finds its lane.
+    const canon = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const laneKey = canon(worktreePath);
+    const laneProofs = proofRows.filter((row) => canon(row.cwd) === laneKey);
+    const latestProof = laneProofs.length > 0 ? laneProofs[laneProofs.length - 1] : undefined;
     const testsPassed = latestProof?.status === 'pass';
     // Approval is scoped to the lane being merged: a receipt for task A
     // must never count as approval for task B, or the gate is lying.
-    const hasApproval = listPermissionReceipts(db, threadId).some(
-      (receipt) => receipt.decision === 'approved' && receipt.taskId === taskId
+    // The latest lane-scoped merge decision wins: a rejection blocks the
+    // lane until a later approval overrides it — never silently.
+    const laneReceipts = listPermissionReceipts(db, threadId).filter(
+      (receipt) => receipt.taskId === taskId
     );
+    const latestDecision = laneReceipts.length > 0 ? laneReceipts[laneReceipts.length - 1].decision : undefined;
+    const hasApproval = latestDecision === 'approved';
+    const hasRejection = latestDecision === 'denied';
 
     let score: 'blocked' | 'ready' | 'reviewable' | 'risky' = 'ready';
     let reason = 'Diff loaded cleanly, latest tests passed, and approval is recorded.';
 
-    if (!preview.canMerge) {
+    if (hasRejection) {
+      score = 'blocked';
+      reason = 'Merge rejected by the human — the lane stays out of main until you approve it.';
+    } else if (!preview.canMerge) {
       score = 'blocked';
       reason = `Merge preview failed: ${preview.message}`;
     } else if (latestProof?.status === 'fail') {
       score = 'risky';
-      reason = `Latest test proof failed: ${latestProof.summary ?? latestProof.label}`;
+      reason = `Latest test proof in this lane failed: ${latestProof.summary ?? latestProof.label}`;
     } else if (!testsPassed) {
       score = 'reviewable';
-      reason = 'No passing test proof is recorded for this thread.';
+      reason = 'No passing test proof is recorded inside this lane.';
     } else if (highRiskFiles.length > 0 && !hasApproval) {
       score = 'reviewable';
       reason = 'High-risk files changed and no approval receipt is recorded.';
@@ -1360,6 +1387,22 @@ function registerMergeHandlers(
     }
 
     return recordPermissionReceipt(db, threadId, buildWorktreeMergeApproval(worktree));
+  });
+
+  ipcMain.handle('merge:reject-worktree', async (_event, { threadId, worktreePath }) => {
+    assertThreadToolEnabledWithReceipt(db, {
+      threadId,
+      toolId: 'tool.review-merge',
+      command: 'merge:reject-worktree',
+    });
+
+    const worktrees = await worktreeManager.listWorktrees();
+    const worktree = worktrees.find((item) => item.path === worktreePath);
+    if (!worktree) {
+      throw new Error(`Doorway worktree not found: ${worktreePath}`);
+    }
+
+    return recordPermissionReceipt(db, threadId, buildWorktreeMergeRejection(worktree));
   });
 
   ipcMain.handle('merge:create-integration', async (_event, { threadId, worktreePath }) => {
