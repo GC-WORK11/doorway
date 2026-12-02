@@ -51,6 +51,9 @@ import {
   listAutomationRuns,
   updateAutomation,
   parseMultiAgentDirective,
+  isTestCommand,
+  recordTestStarted,
+  recordTestFinished,
   type ClarificationRequest,
 } from '@doorway/core';
 import { isValidCronExpression, Orchestrator, SchedulerRuntime } from '@doorway/orchestrator';
@@ -1029,6 +1032,17 @@ function registerTerminalHandlers(
         text: data,
         source: inputSource,
       });
+      // A submitted test command starts a proof; the session exit finishes it.
+      if (/[\r\n]/.test(data) && isTestCommand(data)) {
+        try {
+          recordTestStarted(db, threadId.trim() as ThreadId, {
+            terminalSessionId: sessionId as TerminalSessionId,
+            command: data.trim(),
+          });
+        } catch {
+          // proof recording must never block the keystroke
+        }
+      }
       const rootPid = sessionToPid.get(sessionId);
       if (rootPid && /[\r\n]/.test(data)) {
         setTimeout(() => {
@@ -1497,6 +1511,27 @@ let orchestrator: Orchestrator;
 // Main Setup
 // ============================================================================
 
+function testVerdictFromOutput(
+  text: string
+): { readonly exitCode: number; readonly summary: string } | null {
+  // node --test (TAP): '# pass N' / '# fail N' lines
+  const tapFail = text.match(/^[#ℹ]\s*fail ([0-9]+)/m);
+  if (tapFail && parseInt(tapFail[1]!, 10) > 0) {
+    return { exitCode: 1, summary: tapFail[0].trim() };
+  }
+  const tapPass = text.match(/^[#ℹ]\s*pass ([0-9]+)/m);
+  const tapFailZero = text.match(/^[#ℹ]\s*fail 0/m);
+  if (tapPass && tapFailZero && parseInt(tapPass[1]!, 10) > 0) {
+    return { exitCode: 0, summary: tapPass[0].trim() };
+  }
+  // jest/vitest: 'Tests:  N passed' / 'N failed'
+  const jFail = text.match(/Tests:.*?([1-9][0-9]*) failed/i);
+  if (jFail) return { exitCode: 1, summary: jFail[0].trim() };
+  const jPass = text.match(/Tests:.*?([1-9][0-9]*) passed/i);
+  if (jPass && !/failed/i.test(text)) return { exitCode: 0, summary: jPass[0].trim() };
+  return null;
+}
+
 export async function setupMainHandlers(config: MainHandlersConfig = {}): Promise<void> {
   const cwd = config.cwd ?? process.cwd();
   const dataDir = config.dataDir ?? path.join(homedir(), '.doorway');
@@ -1611,6 +1646,24 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
         })
       : undefined;
 
+    // Interactive shells outlive the commands typed into them, so a test
+    // proof cannot wait for the session exit: when the output itself hands
+    // down a verdict (TAP summaries, jest/vitest totals), finish the proof.
+    if (threadId) {
+      try {
+        const verdict = testVerdictFromOutput(data);
+        if (verdict) {
+          recordTestFinished(db, threadId as ThreadId, {
+            terminalSessionId: sessionId as TerminalSessionId,
+            exitCode: verdict.exitCode,
+            summary: verdict.summary,
+          });
+        }
+      } catch {
+        // no pending proof — the common case
+      }
+    }
+
     // Broadcast to StreamHub for real-time streaming (fast path)
     // This is the ONLY path - no double delivery via terminal:data
     terminalStreamHub.broadcast({
@@ -1683,6 +1736,14 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
         exitCode,
         signal: signal || undefined,
       });
+      try {
+        recordTestFinished(db, threadId as ThreadId, {
+          terminalSessionId: sessionId as TerminalSessionId,
+          exitCode: exitCode ?? undefined,
+        });
+      } catch {
+        // no pending proof for this session — the common case
+      }
       if (rootPid) {
         await captureAndRecordProcessSnapshot({
           db,
