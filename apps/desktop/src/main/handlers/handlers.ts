@@ -1617,6 +1617,63 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
   const diffService = new GitDiffService(gitEngine);
   const testCommandDiscovery = new TestCommandDiscoveryService();
   const sessionManager = new SessionManager();
+
+  // Startup reconciliation: terminal sessions outlive the processes they
+  // describe. When Doorway restarts, every session whose process died with
+  // the previous instance would otherwise read 'running' forever — the
+  // cockpit would call dead lanes alive, which is exactly the theater the
+  // product exists to prevent. Any live-marked session whose pid is gone
+  // is reconciled to stopped before the first window paints. (pid reuse
+  // can theoretically fool the liveness probe; the window is small and
+  // the failure direction is a lane that looks alive one extra restart.)
+  try {
+    const pidAlive = (pid: number): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (err) {
+        return (err as NodeJS.ErrnoException).code === 'EPERM';
+      }
+    };
+    const liveRows = db
+      .prepare(
+        `SELECT ts.id AS session_id, ts.pid, ar.thread_id AS thread_id
+         FROM terminal_sessions ts
+         LEFT JOIN agent_runs ar ON ar.terminal_session_id = ts.id
+         WHERE ts.status IN ('running', 'launched', 'pending', 'input')`
+      )
+      .all() as Array<{ session_id: string; pid: number | null; thread_id: string | null }>;
+    let reconciled = 0;
+    for (const row of liveRows) {
+      const alive = row.pid !== null && pidAlive(row.pid);
+      if (!alive) {
+        if (row.thread_id) {
+          try {
+            recordTerminalStopped(db, row.thread_id as ThreadId, {
+              sessionId: row.session_id as TerminalSessionId,
+              exitCode: undefined,
+              signal: undefined,
+            });
+            reconciled += 1;
+            continue;
+          } catch {
+            // fall through to the direct update
+          }
+        }
+        db.prepare(`UPDATE terminal_sessions SET status = 'stopped', stopped_at = ? WHERE id = ?`).run(
+          new Date().toISOString(),
+          row.session_id
+        );
+        reconciled += 1;
+      }
+    }
+    if (reconciled > 0) {
+      console.log(`[Main] Reconciled ${reconciled} orphaned terminal session(s) to stopped on startup`);
+    }
+  } catch (err) {
+    console.error('[Main] Terminal session reconciliation failed:', err);
+  }
+
   const scheduler = new SchedulerRuntime(db, { terminalManager: sessionManager, cwd });
 
   // Fault Recovery Service - auto-detect crashes and retries
