@@ -599,6 +599,10 @@ export function useDoorway() {
             setTaskGraphs(nextTaskGraphs);
             setTerminalSessions(nextTerminalSessions);
             setAllTerminalSessions(nextAllTerminalSessions);
+            // Lanes spawn through more paths than the composer hook (direct
+            // IPC, automations, parallel fans) — the lane list must refresh
+            // with the database truth, not only with the composer.
+            void loadWorktrees();
             if (activeProject) {
               void loadProjectFiles(activeProject.path);
             }
