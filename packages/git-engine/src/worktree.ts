@@ -7,7 +7,7 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import type { WorktreeId, TaskId } from '@doorway/protocol';
 import { NotARepoError, WorktreeExistsError, WorktreeNotFoundError } from './errors.js';
@@ -62,7 +62,7 @@ export function generateWorktreePath(projectPath: string, taskId: TaskId, role?:
   const worktreeDir = '.doorway-workspaces';
 
   // Get project name from path
-  const projectName = projectPath.split('/').pop() ?? 'project';
+  const projectName = basename(projectPath) || 'project';
 
   if (role) {
     return join(projectPath, '..', `${projectName}-workspaces`, `${cleanTaskId}-${role}`);
@@ -150,7 +150,7 @@ export async function createWorktree(options: CreateWorktreeOptions): Promise<Wo
   }
 
   // Ensure parent directory exists
-  const parentDir = actualWorktreePath.split('/').slice(0, -1).join('/');
+  const parentDir = dirname(actualWorktreePath);
   if (!existsSync(parentDir)) {
     mkdirSync(parentDir, { recursive: true });
   }
