@@ -1273,6 +1273,9 @@ export function useDoorway() {
         });
       } else throw new Error('Select a project or thread first');
 
+      // A launch spawns a lane — the lane list must speak the present tense
+      // without making the user re-select the thread.
+      void loadWorktrees();
       const refreshThreadId = launchThreadRefreshId(activeThread, result.threadId);
       if (result.threadId) {
         const launchedThread = await api.getThread(result.threadId);
@@ -1314,7 +1317,7 @@ export function useDoorway() {
       loadToolLanes,
       loadOperationalMemory,
       loadCompactCheckpoints,
-    ]
+    , loadWorktrees]
   );
 
   const launchBestOfN = useCallback(
