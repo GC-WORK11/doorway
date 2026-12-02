@@ -1486,6 +1486,7 @@ export function useDoorway() {
     terminalInputs,
     worktrees,
     selectedWorktreePath,
+    setSelectedWorktreePath,
     activeDiff,
     browserState,
     browserActions,
