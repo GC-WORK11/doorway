@@ -373,6 +373,7 @@ export function ActiveWorktreeCapsule({
   const setSelectedWorktreePath = context?.setSelectedWorktreePath;
   const loadWorktreeDiff = context?.loadWorktreeDiff;
   const archiveWorktree = context?.archiveWorktree;
+  const runLaneTests = context?.runLaneTests;
   const terminalSessions = context?.allTerminalSessions ?? [];
   const activeThreadExists = context?.activeThreadExists ?? true;
   const [archivingPath, setArchivingPath] = useState<string | null>(null);
@@ -478,9 +479,38 @@ export function ActiveWorktreeCapsule({
               <div className="worktree-feed__meta">
                 {(() => {
                   const state = laneState(worktree.path);
-                  return state ? (
-                    <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
-                  ) : null;
+                  return (
+                    <>
+                      {state ? (
+                        <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
+                      ) : null}
+                      {runLaneTests && terminalSessions.some(
+                        (session: { workingDirectory?: string; status?: string }) =>
+                          session.status === 'running' &&
+                          typeof session.workingDirectory === 'string' &&
+                          canonPath(session.workingDirectory) === canonPath(worktree.path)
+                      ) && (
+                        <span
+                          className="worktree-lane-runtests"
+                          role="button"
+                          tabIndex={0}
+                          title="Type npm test into this lane's shell"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void runLaneTests(worktree.path).catch(() => undefined);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.stopPropagation();
+                              void runLaneTests(worktree.path).catch(() => undefined);
+                            }
+                          }}
+                        >
+                          run tests
+                        </span>
+                      )}
+                    </>
+                  );
                 })()}
                 {worktree.status && <span>{worktree.status}</span>}
                 {worktree.isActive && <span>active</span>}

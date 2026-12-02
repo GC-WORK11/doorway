@@ -4580,3 +4580,14 @@ body {
   font-weight: 500;
   align-self: center;
 }
+
+.worktree-lane-runtests {
+  cursor: pointer;
+  font-size: 11px;
+  opacity: 0.55;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.worktree-lane-runtests:hover {
+  opacity: 0.95;
+}
