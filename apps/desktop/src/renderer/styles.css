@@ -4580,3 +4580,13 @@ body {
   font-weight: 500;
   align-self: center;
 }
+
+.worktree-lane--quiet-expander {
+  opacity: 0.5;
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.worktree-lane--quiet-expander:hover {
+  opacity: 0.9;
+}
