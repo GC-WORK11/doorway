@@ -5,6 +5,7 @@
  * and handling the complete lifecycle.
  */
 
+import { execSync } from 'node:child_process';
 import { terminalSubmitInput } from '@doorway/protocol';
 import type {
   TerminalSessionId,
@@ -92,7 +93,7 @@ export class SessionManager {
     (sessionId: TerminalSessionId, detection: TerminalStateDetection) => void
   > = new Set();
   private readonly exitCallbacks: Set<
-    (sessionId: TerminalSessionId, exitCode: number, signal: string | null) => void
+    (sessionId: TerminalSessionId, exitCode: number | undefined, signal: string | null) => void
   > = new Set();
   private readonly blockEventCallbacks: Set<(sessionId: TerminalSessionId, event: BlockEvent) => void> =
     new Set();
@@ -223,7 +224,57 @@ export class SessionManager {
       }
     });
 
-    handle.onExit((exitCode, signal) => {
+    // Liveness watchdog: node-pty's exit event does not reliably fire on
+    // Windows (conpty quirk), and a dead process that never reports its
+    // death is exactly the theater this product exists to prevent — the
+    // cockpit would call the lane alive forever. Poll the pid; when it is
+    // gone, synthesize the exit through the same path. The exit code is
+    // honestly unknown, so it is undefined — never a fabricated zero.
+    let exitReported = false;
+    const reportExit = (exitCode: number | undefined, signal: string | null) => {
+      if (exitReported) return;
+      exitReported = true;
+      emitSessionExit(exitCode, signal);
+    };
+    // process.kill(pid, 0) is NOT a liveness probe on Windows: while the
+    // parent holds the child handle, OpenProcess succeeds even after the
+    // process dies — dead lanes would still read alive. tasklist tells the
+    // truth. (On POSIX the signal-0 idiom is correct and stays.)
+    const pidAlive = (pid: number): boolean => {
+      if (process.platform === 'win32') {
+        try {
+          const out = execSync(`tasklist /FI "PID eq ${pid}" /FO CSV /NH`, {
+            encoding: 'utf-8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+            timeout: 5000,
+          });
+          return out.includes(`"${pid}"`);
+        } catch {
+          return false;
+        }
+      }
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (err) {
+        return (err as NodeJS.ErrnoException).code === 'EPERM';
+      }
+    };
+    const livenessTimer = setInterval(() => {
+      if (exitReported) {
+        clearInterval(livenessTimer);
+        return;
+      }
+      const pid = handle.pid;
+      if (typeof pid === 'number' && pid > 0 && !pidAlive(pid)) {
+        clearInterval(livenessTimer);
+        console.log(`[SessionManager] watchdog: pid ${pid} dead for session ${sessionId.slice(0, 16)} — synthesizing exit`);
+        reportExit(undefined, null);
+      }
+    }, 2000);
+    if (typeof livenessTimer.unref === 'function') livenessTimer.unref();
+
+    const emitSessionExit = (exitCode: number | undefined, signal: string | null) => {
       this.clearSessionTimers(session);
 
       // Finalize current block if streaming
@@ -238,6 +289,11 @@ export class SessionManager {
       for (const callback of this.exitCallbacks) {
         callback(sessionId, exitCode, signal);
       }
+    };
+
+    handle.onExit((exitCode, signal) => {
+      console.log(`[SessionManager] backend onExit fired for ${sessionId.slice(0, 16)} code=${exitCode}`);
+      reportExit(exitCode, signal);
 
       // Schedule deletion after grace period to allow transcript queries
       this.scheduleDeletion(sessionId);
@@ -433,7 +489,7 @@ export class SessionManager {
    * Subscribe to terminal exits for all active and future sessions.
    */
   onExit(
-    callback: (sessionId: TerminalSessionId, exitCode: number, signal: string | null) => void
+    callback: (sessionId: TerminalSessionId, exitCode: number | undefined, signal: string | null) => void
   ): () => void {
     this.exitCallbacks.add(callback);
     return () => {
