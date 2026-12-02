@@ -4,6 +4,7 @@
  * All IPC handlers organized by domain.
  */
 
+import { execSync } from 'node:child_process';
 import { ipcMain, BrowserWindow, clipboard, shell, dialog } from 'electron';
 import {
   ProjectService,
@@ -104,6 +105,7 @@ import {
   assertCleanForkSource,
   assertCleanArchiveSource,
   buildWorktreeMergeApproval,
+  buildWorktreeMergeRejection,
   latestMergeAssessmentForTask,
   assertReadyForIntegrationMerge,
   selectPostMergeTestCommand,
@@ -1089,6 +1091,65 @@ function registerTerminalHandlers(
   ipcMain.handle('terminal:list', async (_event, { threadId }) => {
     return listTerminalProjections(db, threadId);
   });
+
+  // Lanes are global objects, not thread-scoped ones: the live truth of a
+  // lane (is anything actually working in there) must not depend on which
+  // thread the human happens to be viewing. The lane capsule reads this
+  // thread-agnostic projection; the per-thread list above stays for the
+  // thread's own terminal views.
+  ipcMain.handle('terminal:list-all', async () => {
+    const rows = db
+      .prepare(
+        `SELECT id, status, exit_code, working_directory, pid
+         FROM terminal_sessions
+         ORDER BY rowid ASC`
+      )
+      .all() as Array<{
+        id: string;
+        status: string;
+        exit_code: number | null;
+        working_directory: string | null;
+        pid: number | null;
+      }>;
+    // Process liveness is the wrong signal for whether a lane is thinking:
+    // lane terminals are interactive shells, and the shell outlives the work
+    // typed into it. The honest signal is the semantic state detector —
+    // thinking/outputting means working, anything quieter means not.
+    const latestStateBySession = new Map<string, string>();
+    const stateEvents = db
+      .prepare(`SELECT payload FROM events WHERE type = 'terminal.state' ORDER BY rowid ASC`)
+      .all() as Array<{ payload: string }>;
+    for (const event of stateEvents) {
+      try {
+        const parsed = JSON.parse(event.payload) as {
+          sessionId?: string;
+          detection?: { state?: string };
+        };
+        if (parsed.sessionId && parsed.detection?.state) {
+          latestStateBySession.set(parsed.sessionId, parsed.detection.state);
+        }
+      } catch {
+        // malformed event payload — skip, never lie about it
+      }
+    }
+    // The most honest signal of all: is output actually flowing? Chunk
+    // timestamps are facts, not inference — a lane with output in the last
+    // few seconds is working, a lane silent longer is quiet. Never dress
+    // silence up as failure or failure as completion.
+    const lastChunkRows = db
+      .prepare(`SELECT session_id, MAX(created_at) AS last_at FROM terminal_chunks GROUP BY session_id`)
+      .all() as Array<{ session_id: string; last_at: string | null }>;
+    const lastChunkBySession = new Map(lastChunkRows.map((row) => [row.session_id, row.last_at]));
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status,
+      exitCode: row.exit_code ?? undefined,
+      workingDirectory: row.working_directory ?? undefined,
+      pid: row.pid ?? undefined,
+      detectedState: latestStateBySession.get(row.id),
+      lastOutputAt: lastChunkBySession.get(row.id) ?? undefined,
+    }));
+  });
 }
 
 // ============================================================================
@@ -1306,27 +1367,53 @@ function registerMergeHandlers(
     const highRiskFiles = diff.changes
       .filter((change) => isHighRiskFile(change.path))
       .map((change) => change.path);
-    const proofs = listProofs(db, threadId);
-    const latestProof = proofs[proofs.length - 1];
+    // Test proofs are scoped to the lane being merged, not the thread: a
+    // proof only speaks for a lane if it was recorded in a terminal whose
+    // working directory is inside that lane's worktree. A pass in lane A
+    // must never green-light lane B.
+    const proofRows = db
+      .prepare(
+        `SELECT tp.status, tp.summary, tp.label, tp.exit_code, ts.working_directory AS cwd
+         FROM test_proofs tp
+         JOIN terminal_sessions ts ON ts.id = tp.terminal_session_id
+         WHERE tp.thread_id = ?
+         ORDER BY tp.rowid ASC`
+      )
+      .all(threadId) as Array<{ status: string; summary?: string; label?: string; cwd: string }>;
+    // Windows path normalization is a bug family: terminals record
+    // backslash cwds while IPC callers speak forward slashes — compare
+    // both sides in one canonical form or the proof never finds its lane.
+    const canon = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const laneKey = canon(worktreePath);
+    const laneProofs = proofRows.filter((row) => canon(row.cwd) === laneKey);
+    const latestProof = laneProofs.length > 0 ? laneProofs[laneProofs.length - 1] : undefined;
     const testsPassed = latestProof?.status === 'pass';
     // Approval is scoped to the lane being merged: a receipt for task A
     // must never count as approval for task B, or the gate is lying.
-    const hasApproval = listPermissionReceipts(db, threadId).some(
-      (receipt) => receipt.decision === 'approved' && receipt.taskId === taskId
+    // The latest lane-scoped merge decision wins: a rejection blocks the
+    // lane until a later approval overrides it — never silently.
+    const laneReceipts = listPermissionReceipts(db, threadId).filter(
+      (receipt) => receipt.taskId === taskId
     );
+    const latestDecision = laneReceipts.length > 0 ? laneReceipts[laneReceipts.length - 1].decision : undefined;
+    const hasApproval = latestDecision === 'approved';
+    const hasRejection = latestDecision === 'denied';
 
     let score: 'blocked' | 'ready' | 'reviewable' | 'risky' = 'ready';
     let reason = 'Diff loaded cleanly, latest tests passed, and approval is recorded.';
 
-    if (!preview.canMerge) {
+    if (hasRejection) {
+      score = 'blocked';
+      reason = 'Merge rejected by the human — the lane stays out of main until you approve it.';
+    } else if (!preview.canMerge) {
       score = 'blocked';
       reason = `Merge preview failed: ${preview.message}`;
     } else if (latestProof?.status === 'fail') {
       score = 'risky';
-      reason = `Latest test proof failed: ${latestProof.summary ?? latestProof.label}`;
+      reason = `Latest test proof in this lane failed: ${latestProof.summary ?? latestProof.label}`;
     } else if (!testsPassed) {
       score = 'reviewable';
-      reason = 'No passing test proof is recorded for this thread.';
+      reason = 'No passing test proof is recorded inside this lane.';
     } else if (highRiskFiles.length > 0 && !hasApproval) {
       score = 'reviewable';
       reason = 'High-risk files changed and no approval receipt is recorded.';
@@ -1360,6 +1447,22 @@ function registerMergeHandlers(
     }
 
     return recordPermissionReceipt(db, threadId, buildWorktreeMergeApproval(worktree));
+  });
+
+  ipcMain.handle('merge:reject-worktree', async (_event, { threadId, worktreePath }) => {
+    assertThreadToolEnabledWithReceipt(db, {
+      threadId,
+      toolId: 'tool.review-merge',
+      command: 'merge:reject-worktree',
+    });
+
+    const worktrees = await worktreeManager.listWorktrees();
+    const worktree = worktrees.find((item) => item.path === worktreePath);
+    if (!worktree) {
+      throw new Error(`Doorway worktree not found: ${worktreePath}`);
+    }
+
+    return recordPermissionReceipt(db, threadId, buildWorktreeMergeRejection(worktree));
   });
 
   ipcMain.handle('merge:create-integration', async (_event, { threadId, worktreePath }) => {
@@ -1574,6 +1677,78 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
   const diffService = new GitDiffService(gitEngine);
   const testCommandDiscovery = new TestCommandDiscoveryService();
   const sessionManager = new SessionManager();
+
+  // Startup reconciliation: terminal sessions outlive the processes they
+  // describe. When Doorway restarts, every session whose process died with
+  // the previous instance would otherwise read 'running' forever — the
+  // cockpit would call dead lanes alive, which is exactly the theater the
+  // product exists to prevent. Any live-marked session whose pid is gone
+  // is reconciled to stopped before the first window paints. (pid reuse
+  // can theoretically fool the liveness probe; the window is small and
+  // the failure direction is a lane that looks alive one extra restart.)
+  try {
+    // process.kill(pid, 0) is NOT a liveness probe on Windows (OpenProcess
+    // succeeds while the parent holds the handle). tasklist tells the truth;
+    // POSIX keeps the signal-0 idiom.
+    const pidAlive = (pid: number): boolean => {
+      if (process.platform === 'win32') {
+        try {
+          const out = execSync(`tasklist /FI "PID eq ${pid}" /FO CSV /NH`, {
+            encoding: 'utf-8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+            timeout: 5000,
+          });
+          return out.includes(`"${pid}"`);
+        } catch {
+          return false;
+        }
+      }
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (err) {
+        return (err as NodeJS.ErrnoException).code === 'EPERM';
+      }
+    };
+    const liveRows = db
+      .prepare(
+        `SELECT ts.id AS session_id, ts.pid, ar.thread_id AS thread_id
+         FROM terminal_sessions ts
+         LEFT JOIN agent_runs ar ON ar.terminal_session_id = ts.id
+         WHERE ts.status IN ('running', 'launched', 'pending', 'input')`
+      )
+      .all() as Array<{ session_id: string; pid: number | null; thread_id: string | null }>;
+    let reconciled = 0;
+    for (const row of liveRows) {
+      const alive = row.pid !== null && pidAlive(row.pid);
+      if (!alive) {
+        if (row.thread_id) {
+          try {
+            recordTerminalStopped(db, row.thread_id as ThreadId, {
+              sessionId: row.session_id as TerminalSessionId,
+              exitCode: undefined,
+              signal: undefined,
+            });
+            reconciled += 1;
+            continue;
+          } catch {
+            // fall through to the direct update
+          }
+        }
+        db.prepare(`UPDATE terminal_sessions SET status = 'stopped', stopped_at = ? WHERE id = ?`).run(
+          new Date().toISOString(),
+          row.session_id
+        );
+        reconciled += 1;
+      }
+    }
+    if (reconciled > 0) {
+      console.log(`[Main] Reconciled ${reconciled} orphaned terminal session(s) to stopped on startup`);
+    }
+  } catch (err) {
+    console.error('[Main] Terminal session reconciliation failed:', err);
+  }
+
   const scheduler = new SchedulerRuntime(db, { terminalManager: sessionManager, cwd });
 
   // Fault Recovery Service - auto-detect crashes and retries
@@ -1688,7 +1863,17 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
 
   // Track session exits and record stopped in SQLite
   sessionManager.onExit(async (sessionId, exitCode, signal) => {
-    const threadId = sessionToThread.get(sessionId);
+    // Lane sessions are spawned by the orchestrator and never pass through
+    // terminal:create, so the in-memory map cannot know them — fall back to
+    // the agent_runs join or their exits would never be recorded at all.
+    let threadId = sessionToThread.get(sessionId);
+    if (!threadId) {
+      const row = db
+        .prepare(`SELECT thread_id FROM agent_runs WHERE terminal_session_id = ? LIMIT 1`)
+        .get(sessionId) as { thread_id?: string } | undefined;
+      threadId = row?.thread_id;
+    }
+    console.log(`[Main] exit listener: session ${sessionId.slice(0, 16)} thread=${threadId ? threadId.slice(0, 20) : 'NONE'} code=${exitCode}`);
     const process = sessionToProcess.get(sessionId);
 
     // Fault Detection - detect crash/timeout/OOM from exit
