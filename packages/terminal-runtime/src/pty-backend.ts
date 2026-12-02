@@ -152,7 +152,7 @@ class PtySessionHandle implements TerminalSessionHandle {
       this.sessions.delete(this.id);
       for (const listener of this.exitListeners) {
         try {
-          listener(exitCode ?? 0, signal !== undefined ? normalizeExitSignal(signal) : null);
+          listener(exitCode, signal !== undefined ? normalizeExitSignal(signal) : null);
         } catch {
           // Listener threw, ignore
         }
@@ -189,7 +189,7 @@ class PtySessionHandle implements TerminalSessionHandle {
     };
   }
 
-  onExit(callback: (exitCode: number, signal: string | null) => void): () => void {
+  onExit(callback: (exitCode: number | undefined, signal: string | null) => void): () => void {
     this.exitListeners.add(callback);
     return () => {
       this.exitListeners.delete(callback);

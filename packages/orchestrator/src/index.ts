@@ -152,7 +152,7 @@ export interface AgentTerminalRuntime {
     callback: (sessionId: string, data: string, decodedChunk?: TerminalDecodedData) => void
   ): () => void;
   onExit(
-    callback: (sessionId: string, exitCode: number, signal: string | null) => void
+    callback: (sessionId: string, exitCode: number | undefined, signal: string | null) => void
   ): () => void;
   onStateChange?(
     callback: (sessionId: string, detection: TerminalStateDetection) => void

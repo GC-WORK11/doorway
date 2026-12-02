@@ -74,6 +74,7 @@ const doorwayAPI = {
     ipcRenderer.invoke('terminal:get-blocks', { sessionId }),
   getTerminalInputs: (sessionId) => ipcRenderer.invoke('terminal:get-inputs', { sessionId }),
   listTerminals: (threadId) => ipcRenderer.invoke('terminal:list', { threadId }),
+  listAllTerminals: () => ipcRenderer.invoke('terminal:list-all'),
 
   // Worktree operations
   listWorktrees: () => ipcRenderer.invoke('worktree:list'),
