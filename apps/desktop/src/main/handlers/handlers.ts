@@ -1331,7 +1331,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1441,7 +1444,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1457,7 +1463,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
@@ -1473,7 +1482,10 @@ function registerMergeHandlers(
     });
 
     const worktrees = await worktreeManager.listWorktrees();
-    const worktree = worktrees.find((item) => item.path === worktreePath);
+    // git worktree list reports forward-slash paths on Windows while callers
+    // (renderer lanes, terminal cwds) may carry backslashes — compare canonical.
+    const canonWt = (value: string) => value.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const worktree = worktrees.find((item) => canonWt(item.path) === canonWt(worktreePath));
     if (!worktree) {
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
