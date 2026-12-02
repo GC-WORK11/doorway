@@ -205,11 +205,6 @@ export function ChatThread() {
           {synthesis && <ResultCard synthesis={synthesis} />}
           {latestGraph && <PlanCard graph={latestGraph} />}
           <TaskGraphCapsule taskGraphs={taskGraphs} updateGraphNodeStatus={updateGraphNodeStatus} />
-          <ActiveWorktreeCapsule
-            worktrees={worktrees}
-            selectedWorktreePath={selectedWorktreePath}
-            worktreeAssessments={worktreeAssessments}
-          />
           <CompactCheckpointCapsule checkpoints={compactCheckpoints} />
           <DiffPreviewCapsule activeDiff={activeDiff} />
           <InlineHandoffCapsule handoffCapsules={handoffCapsules} />

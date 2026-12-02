@@ -3274,7 +3274,12 @@ h4 {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  height: 100%;
+  /* height:100% here was the quiet saboteur: it sized this column to the
+     FULL shell height, ignoring the workspace chrome above it, so the page
+     always overflowed by the chrome's height and the shell itself scrolled —
+     every pin, dock and composer drifted with the transcript. flex + min-height
+     is the honest chain: the viewport scrolls inside, nothing else moves. */
+  min-height: 0;
   position: relative;
   background: var(--bg-primary, #F2F2F2);
   transition: padding-right 200ms ease;
