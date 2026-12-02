@@ -4584,3 +4584,12 @@ body {
   z-index: 5;
   background: var(--bg, #fff);
 }
+
+.approval-row strong {
+  text-transform: capitalize;
+  margin-right: 6px;
+}
+.approval-row div span {
+  opacity: 0.6;
+  font-size: 12px;
+}
