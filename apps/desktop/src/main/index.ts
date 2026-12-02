@@ -4,6 +4,14 @@
  * Electron main process with IPC handlers for terminal, git, and database operations.
  */
 
+// Packaged Windows GUI apps often have no stdout at all; a broken pipe there
+// must never take the main process down.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code !== 'EPIPE') throw err;
+  });
+}
+
 import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
 import { existsSync, mkdirSync } from 'node:fs';
