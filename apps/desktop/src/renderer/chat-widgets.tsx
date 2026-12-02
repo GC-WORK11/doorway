@@ -547,7 +547,9 @@ export function MergeReviewCapsule({
   }
   const worktrees = context?.worktrees ?? [];
   const approveWorktreeMerge = context?.approveWorktreeMerge;
+  const rejectWorktreeMerge = context?.rejectWorktreeMerge;
   const [approvingTask, setApprovingTask] = useState<string | null>(null);
+  const [rejectingTask, setRejectingTask] = useState<string | null>(null);
   const [approveError, setApproveError] = useState<string | null>(null);
 
   const assessments = latestMergeReviewAssessments(mergeAssessments);
@@ -572,6 +574,20 @@ export function MergeReviewCapsule({
     }
   };
 
+  const reject = async (taskId: string) => {
+    const wt = worktreeForTask(taskId);
+    if (!wt || !rejectWorktreeMerge) return;
+    setApproveError(null);
+    setRejectingTask(taskId);
+    try {
+      await rejectWorktreeMerge(wt.path);
+    } catch (err) {
+      setApproveError(err instanceof Error ? err.message : 'Rejection failed');
+    } finally {
+      setRejectingTask(null);
+    }
+  };
+
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--merge-review">
       <div className="message-meta">Merge review</div>
@@ -588,16 +604,28 @@ export function MergeReviewCapsule({
             {assessment.highRiskFiles.length > 0 && (
               <small>{assessment.highRiskFiles.length} high-risk files</small>
             )}
-            {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
-              <button
-                className="merge-review-approve"
-                type="button"
-                disabled={approvingTask !== null}
-                onClick={() => void approve(assessment.taskId)}
-              >
-                {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
-              </button>
-            )}
+            <div className="merge-review-actions">
+              {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
+                <button
+                  className="merge-review-approve"
+                  type="button"
+                  disabled={approvingTask !== null || rejectingTask !== null}
+                  onClick={() => void approve(assessment.taskId)}
+                >
+                  {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
+                </button>
+              )}
+              {rejectWorktreeMerge && worktreeForTask(assessment.taskId) && (
+                <button
+                  className="merge-review-reject"
+                  type="button"
+                  disabled={approvingTask !== null || rejectingTask !== null}
+                  onClick={() => void reject(assessment.taskId)}
+                >
+                  {rejectingTask === assessment.taskId ? 'Rejecting…' : 'Reject'}
+                </button>
+              )}
+            </div>
           </div>
         ))}
         {approveError && <small className="merge-review-error">{approveError}</small>}

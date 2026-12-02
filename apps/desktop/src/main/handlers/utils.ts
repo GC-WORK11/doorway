@@ -196,6 +196,29 @@ export function buildWorktreeMergeApproval(worktree: {
   };
 }
 
+export function buildWorktreeMergeRejection(worktree: {
+  readonly branch: string;
+  readonly path: string;
+}): {
+  readonly taskId: TaskId;
+  readonly command: string;
+  readonly riskCategory: string;
+  readonly decision: 'denied';
+  readonly userNotes: string;
+} {
+  const taskId = taskIdFromDoorwayBranch(worktree.branch);
+  if (!taskId) {
+    throw new Error(`Cannot reject non-Doorway branch: ${worktree.branch}`);
+  }
+  return {
+    taskId: taskId as TaskId,
+    command: `reject merge ${worktree.branch.replace(/^refs\/heads\//, '')}`,
+    riskCategory: 'merge_approval',
+    decision: 'denied',
+    userNotes: `Rejected merge review for ${worktree.path}`,
+  };
+}
+
 export function latestMergeAssessmentForTask(
   assessments: readonly MergeAssessmentProjection[],
   taskId: TaskId
