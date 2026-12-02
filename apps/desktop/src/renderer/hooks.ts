@@ -257,6 +257,7 @@ interface DoorwayAPI {
   getTerminalBlocks(sessionId: string): Promise<TerminalBlock[]>;
   getTerminalInputs(sessionId: string): Promise<TerminalInputProjection[]>;
   listTerminals(threadId: string): Promise<TerminalProjection[]>;
+  listAllTerminals(): Promise<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>;
 
   listWorktrees(): Promise<WorktreeProjection[]>;
   getWorktreeDiff(path: string, threadId?: string): Promise<DiffProjection>;
@@ -278,6 +279,10 @@ interface DoorwayAPI {
     worktreePath: string;
   }): Promise<MergeAssessmentProjection>;
   approveWorktreeMerge(req: {
+    threadId: string;
+    worktreePath: string;
+  }): Promise<PermissionReceiptProjection>;
+  rejectWorktreeMerge(req: {
     threadId: string;
     worktreePath: string;
   }): Promise<PermissionReceiptProjection>;
@@ -413,6 +418,7 @@ export function createUnavailableDoorwayAPI(): DoorwayAPI {
     getTerminalBlocks: async () => [],
     getTerminalInputs: async () => [],
     listTerminals: async () => [],
+    listAllTerminals: async () => [],
 
     listWorktrees: async () => [],
     getWorktreeDiff: async () => bridgeUnavailable('getWorktreeDiff'),
@@ -422,6 +428,7 @@ export function createUnavailableDoorwayAPI(): DoorwayAPI {
     exportRollbackPatch: async () => bridgeUnavailable('exportRollbackPatch'),
     evaluateMergeReadiness: async () => bridgeUnavailable('evaluateMergeReadiness'),
     approveWorktreeMerge: async () => bridgeUnavailable('approveWorktreeMerge'),
+    rejectWorktreeMerge: async () => bridgeUnavailable('rejectWorktreeMerge'),
     createIntegrationMerge: async () => bridgeUnavailable('createIntegrationMerge'),
 
     onAgentEvent: noopSubscription,
@@ -474,6 +481,7 @@ export function useDoorway() {
   const [agentEvents, setAgentEvents] = useState<readonly LiveAgentEvent[]>([]);
   const [activeTerminalSessionId, setActiveTerminalSessionId] = useState<string | null>(null);
   const [terminalSessions, setTerminalSessions] = useState<TerminalProjection[]>([]);
+  const [allTerminalSessions, setAllTerminalSessions] = useState<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>([]);
   const [terminalTranscript, setTerminalTranscript] = useState<TranscriptChunk[]>([]);
   const [terminalBlocks, setTerminalBlocks] = useState<TerminalBlock[]>([]);
   const [terminalInputs, setTerminalInputs] = useState<TerminalInputProjection[]>([]);
@@ -573,6 +581,7 @@ export function useDoorway() {
           api.getThreadOperationalMemory(activeThread.id),
           api.getThreadTaskGraphs(activeThread.id),
           api.listTerminals(activeThread.id),
+          api.listAllTerminals(),
         ]).then(
           ([
             nextPeerMessages,
@@ -581,6 +590,7 @@ export function useDoorway() {
             nextOperationalMemory,
             nextTaskGraphs,
             nextTerminalSessions,
+            nextAllTerminalSessions,
           ]) => {
             setPeerMessages(nextPeerMessages);
             setThreadEvents(nextEvents);
@@ -588,6 +598,7 @@ export function useDoorway() {
             setOperationalMemory(nextOperationalMemory);
             setTaskGraphs(nextTaskGraphs);
             setTerminalSessions(nextTerminalSessions);
+            setAllTerminalSessions(nextAllTerminalSessions);
             if (activeProject) {
               void loadProjectFiles(activeProject.path);
             }
@@ -688,6 +699,10 @@ export function useDoorway() {
   const loadWorktrees = useCallback(async () => {
     try {
       setWorktrees(await api.listWorktrees());
+      // Lane truth is thread-agnostic: whenever lanes refresh, their live
+      // state refreshes with them — a lane thinking in another thread is
+      // still a lane thinking.
+      setAllTerminalSessions(await api.listAllTerminals());
     } catch (err) {
       console.error('Failed to load worktrees:', err);
     }
@@ -1147,6 +1162,22 @@ export function useDoorway() {
     [activeThread, loadMergeAssessments]
   );
 
+  const rejectWorktreeMerge = useCallback(
+    async (worktreePath: string) => {
+      if (!activeThread) throw new Error('Select a thread first');
+      const receipt = await api.rejectWorktreeMerge({ threadId: activeThread.id, worktreePath });
+      try {
+        await api.evaluateMergeReadiness({ threadId: activeThread.id, worktreePath });
+      } catch {
+        // The rejection is recorded either way; a failed re-evaluation must
+        // not masquerade as a failed rejection.
+      }
+      await loadMergeAssessments(activeThread.id);
+      return receipt;
+    },
+    [activeThread, loadMergeAssessments]
+  );
+
   const decidePermission = useCallback(
     async (req: {
       decision: PermissionDecision;
@@ -1273,6 +1304,9 @@ export function useDoorway() {
         });
       } else throw new Error('Select a project or thread first');
 
+      // A launch spawns a lane — the lane list must speak the present tense
+      // without making the user re-select the thread.
+      void loadWorktrees();
       const refreshThreadId = launchThreadRefreshId(activeThread, result.threadId);
       if (result.threadId) {
         const launchedThread = await api.getThread(result.threadId);
@@ -1314,7 +1348,7 @@ export function useDoorway() {
       loadToolLanes,
       loadOperationalMemory,
       loadCompactCheckpoints,
-    ]
+    , loadWorktrees]
   );
 
   const launchBestOfN = useCallback(
@@ -1481,6 +1515,7 @@ export function useDoorway() {
     agentEvents,
     activeTerminalSessionId,
     terminalSessions,
+    allTerminalSessions,
     terminalTranscript,
     terminalBlocks,
     terminalInputs,
@@ -1516,6 +1551,7 @@ export function useDoorway() {
     loadWorktreeDiff,
     evaluateMergeReadiness,
     approveWorktreeMerge,
+    rejectWorktreeMerge,
     createIntegrationMerge,
     forkWorktree,
     archiveWorktree,
