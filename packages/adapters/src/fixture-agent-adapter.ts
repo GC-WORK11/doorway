@@ -47,11 +47,15 @@ export class FixtureAgentAdapter implements IAgentAdapter {
       );
     }
     const prompt =
-      context.args?.find((a) => a.startsWith('--prompt='))?.split('=')[1] ?? 'default task';
+      context.prompt ??
+      context.args?.find((a) => a.startsWith('--prompt='))?.split('=')[1] ??
+      'default task';
 
     return {
       command: 'node',
-      args: [scriptPath, '--prompt', prompt],
+      // --edit gives the lane a real, deterministic file change in the
+      // worktree — the diff stream and merge flow then have honest content.
+      args: [scriptPath, '--prompt', prompt, '--edit', 'fixture-output.txt'],
       cwd: context.cwd,
       env: context.env ?? {},
     };
