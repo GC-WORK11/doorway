@@ -4589,3 +4589,11 @@ body {
   opacity: 0.6;
   font-size: 12px;
 }
+
+.worktree-feed__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
