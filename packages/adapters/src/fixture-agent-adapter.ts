@@ -51,13 +51,17 @@ export class FixtureAgentAdapter implements IAgentAdapter {
       context.args?.find((a) => a.startsWith('--prompt='))?.split('=')[1] ??
       'default task';
 
+    // The prompt travels in the environment, not in argv: the compiled
+    // prompt is multi-line project memory and user text, and shell
+    // serialization of it is injection by accident — PowerShell once
+    // executed AGENTS.md as commands because a quote ended the string.
     return {
       command: 'node',
       // --edit gives the lane a real, deterministic file change in the
       // worktree — the diff stream and merge flow then have honest content.
-      args: [scriptPath, '--prompt', prompt, '--edit', 'fixture-output.txt'],
+      args: [scriptPath, '--edit', 'fixture-output.txt'],
       cwd: context.cwd,
-      env: context.env ?? {},
+      env: { ...(context.env ?? {}), DOORWAY_PROMPT: prompt },
     };
   }
 
