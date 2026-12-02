@@ -1796,7 +1796,16 @@ export function latestMergeReviewAssessments(
   assessments: readonly MergeAssessmentProjection[],
   limit = 3
 ): readonly MergeAssessmentProjection[] {
-  return sortMergeAssessmentsByEvidenceTime(assessments).slice(0, limit);
+  // One row per lane: assessments are snapshots, and showing a stale
+  // pre-approval snapshot beside its own post-approval successor makes the
+  // capsule contradict itself about the same lane.
+  const byTask = new Map<string, MergeAssessmentProjection>();
+  for (const assessment of sortMergeAssessmentsByEvidenceTime(assessments)) {
+    if (!byTask.has(assessment.taskId)) {
+      byTask.set(assessment.taskId, assessment);
+    }
+  }
+  return [...byTask.values()].slice(0, limit);
 }
 
 export function handoffCapsuleMetadata(capsule: HandoffCapsuleProjection): readonly string[] {
