@@ -4597,3 +4597,38 @@ body {
   font-size: 12px;
   flex-wrap: wrap;
 }
+
+/* The dock is a strip, not a wall: lanes render as compact chips in a
+   wrapping row, capped in height with its own scroll — the heartbeat
+   stays visible without eating the transcript it oversees. */
+.app-main-content > .message-capsule--worktree {
+  padding: 8px 14px;
+  max-height: 148px;
+  overflow-y: auto;
+}
+.app-main-content .worktree-feed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.app-main-content .worktree-lane {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  font-size: 12px;
+}
+.app-main-content .worktree-feed__header,
+.app-main-content .worktree-feed__meta {
+  display: contents;
+}
+.app-main-content .worktree-lane strong {
+  font-weight: 500;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
