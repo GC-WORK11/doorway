@@ -4476,3 +4476,42 @@ body {
   color: #3f3f46 !important;
 }
 
+
+.worktree-lane {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.worktree-lane:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.worktree-lane--selected {
+  border-color: rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.02);
+}
+.merge-review-approve {
+  margin-top: 6px;
+  background: #111;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.merge-review-approve:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.merge-review-error {
+  color: #b00020;
+}

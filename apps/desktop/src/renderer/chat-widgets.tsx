@@ -361,27 +361,54 @@ export function ActiveWorktreeCapsule({
   readonly selectedWorktreePath: string | null;
   readonly worktreeAssessments: ReadonlyMap<string, MergeAssessmentProjection>;
 }) {
-  const worktree = selectedWorktree(worktrees, selectedWorktreePath);
-  if (!worktree) {
+  // Every lane is a first-class citizen of the thread: the concept is
+  // parallel lanes you can watch, not one hidden selection behind a drawer.
+  // Clicking a lane selects it and loads its diff into the thread.
+  let context: any = undefined;
+  try {
+    context = useHarnessState();
+  } catch {
+    // Safe fallback for isolated unit tests
+  }
+  const setSelectedWorktreePath = context?.setSelectedWorktreePath;
+  const loadWorktreeDiff = context?.loadWorktreeDiff;
+
+  const lanes = worktrees.filter((wt) => wt.branch.includes('doorway/'));
+  if (lanes.length === 0) {
     return null;
   }
 
-  const score = worktreeMergeScore(worktree, worktreeAssessments);
+  const openLane = (path: string) => {
+    setSelectedWorktreePath?.(path);
+    void loadWorktreeDiff?.(path);
+  };
 
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--worktree">
-      <div className="message-meta">Active worktree</div>
-      <div className="worktree-feed" aria-label="Active worktree">
-        <div className="worktree-feed__header">
-          <strong>{worktree.branch}</strong>
-          <span className={`merge-badge merge-badge--${score}`}>{score}</span>
-        </div>
-        <small>{worktree.path}</small>
-        <div className="worktree-feed__meta">
-          {worktree.status && <span>{worktree.status}</span>}
-          {worktree.commit && <span>{worktree.commit}</span>}
-          {worktree.isActive && <span>active</span>}
-        </div>
+      <div className="message-meta">{lanes.length === 1 ? 'Lane' : `${lanes.length} lanes`}</div>
+      <div className="worktree-feed" aria-label="Agent lanes">
+        {lanes.map((worktree) => {
+          const score = worktreeMergeScore(worktree, worktreeAssessments);
+          const isSelected = worktree.path === selectedWorktreePath;
+          return (
+            <button
+              className={`worktree-lane${isSelected ? ' worktree-lane--selected' : ''}`}
+              type="button"
+              key={worktree.id}
+              onClick={() => openLane(worktree.path)}
+            >
+              <div className="worktree-feed__header">
+                <strong>{worktree.branch.replace(/^refs\/heads\/doorway\//, '')}</strong>
+                <span className={`merge-badge merge-badge--${score}`}>{score}</span>
+              </div>
+              <div className="worktree-feed__meta">
+                {worktree.status && <span>{worktree.status}</span>}
+                {worktree.isActive && <span>active</span>}
+                {isSelected && <span>diff below</span>}
+              </div>
+            </button>
+          );
+        })}
       </div>
     </article>
   );
