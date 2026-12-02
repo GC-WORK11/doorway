@@ -564,7 +564,7 @@ export function useDoorway() {
 
   useEffect(() => {
     if (!activeThread) return;
-    const unsubscribe = api.onDbChange((payload) => {
+    const unsubscribe = api.onDbChange(async (payload) => {
       const p = payload as {
         table?: string;
         action?: string;
@@ -572,6 +572,11 @@ export function useDoorway() {
         payload?: { threadId?: string };
       };
       const changedThreadId = p.threadId ?? p.payload?.threadId;
+      // Lanes and their terminals are global, thread-agnostic truth: a spawn
+      // in any thread must refresh them here, or the capsule of the thread you
+      // are looking at keeps showing yesterday's shells.
+      setAllTerminalSessions(await api.listAllTerminals());
+      void loadWorktrees();
       // Only reload if the change is relevant to the active thread or a global table
       if (!changedThreadId || changedThreadId === activeThread.id) {
         void Promise.all([
@@ -1332,8 +1337,11 @@ export function useDoorway() {
       } else throw new Error('Select a project or thread first');
 
       // A launch spawns a lane — the lane list must speak the present tense
-      // without making the user re-select the thread.
+      // without making the user re-select the thread. Terminal sessions are
+      // lane truth too: without this refresh the lane's controls stay hidden
+      // until a reload, because terminal session writes never hit the event bus.
       void loadWorktrees();
+      setAllTerminalSessions(await api.listAllTerminals());
       const refreshThreadId = launchThreadRefreshId(activeThread, result.threadId);
       if (result.threadId) {
         const launchedThread = await api.getThread(result.threadId);
