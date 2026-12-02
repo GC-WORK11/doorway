@@ -4515,3 +4515,22 @@ body {
 .merge-review-error {
   color: #b00020;
 }
+
+.worktree-lane-archive {
+  margin-left: auto;
+  opacity: 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(0, 0, 0, 0.45);
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.worktree-lane:hover .worktree-lane-archive {
+  opacity: 1;
+}
+.worktree-lane-archive:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: rgba(0, 0, 0, 0.8);
+}

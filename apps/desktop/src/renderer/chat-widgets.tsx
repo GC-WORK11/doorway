@@ -372,8 +372,13 @@ export function ActiveWorktreeCapsule({
   }
   const setSelectedWorktreePath = context?.setSelectedWorktreePath;
   const loadWorktreeDiff = context?.loadWorktreeDiff;
+  const archiveWorktree = context?.archiveWorktree;
+  const activeThreadExists = context?.activeThreadExists ?? true;
+  const [archivingPath, setArchivingPath] = useState<string | null>(null);
 
-  const lanes = worktrees.filter((wt) => wt.branch.includes('doorway/'));
+  const lanes = worktrees.filter(
+    (wt) => wt.branch.includes('doorway/') && wt.status !== 'archived'
+  );
   if (lanes.length === 0) {
     return null;
   }
@@ -381,6 +386,18 @@ export function ActiveWorktreeCapsule({
   const openLane = (path: string) => {
     setSelectedWorktreePath?.(path);
     void loadWorktreeDiff?.(path);
+  };
+
+  const archiveLane = async (path: string) => {
+    if (!archiveWorktree) return;
+    setArchivingPath(path);
+    try {
+      await archiveWorktree(path);
+    } catch {
+      // The hook surfaces the error in the thread banner — no second voice here.
+    } finally {
+      setArchivingPath(null);
+    }
   };
 
   return (
@@ -391,22 +408,46 @@ export function ActiveWorktreeCapsule({
           const score = worktreeMergeScore(worktree, worktreeAssessments);
           const isSelected = worktree.path === selectedWorktreePath;
           return (
-            <button
+            <div
               className={`worktree-lane${isSelected ? ' worktree-lane--selected' : ''}`}
-              type="button"
               key={worktree.id}
+              role="button"
+              tabIndex={0}
               onClick={() => openLane(worktree.path)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') openLane(worktree.path);
+              }}
             >
               <div className="worktree-feed__header">
                 <strong>{worktree.branch.replace(/^refs\/heads\/doorway\//, '')}</strong>
                 <span className={`merge-badge merge-badge--${score}`}>{score}</span>
+                {archiveWorktree && activeThreadExists && (
+                  <span
+                    className="worktree-lane-archive"
+                    role="button"
+                    tabIndex={0}
+                    title="Archive lane"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void archiveLane(worktree.path);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.stopPropagation();
+                        void archiveLane(worktree.path);
+                      }
+                    }}
+                  >
+                    {archivingPath === worktree.path ? '…' : '×'}
+                  </span>
+                )}
               </div>
               <div className="worktree-feed__meta">
                 {worktree.status && <span>{worktree.status}</span>}
                 {worktree.isActive && <span>active</span>}
                 {isSelected && <span>diff below</span>}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
