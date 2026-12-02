@@ -587,8 +587,11 @@ export function MergeReviewCapsule({
   const worktrees = context?.worktrees ?? [];
   const approveWorktreeMerge = context?.approveWorktreeMerge;
   const rejectWorktreeMerge = context?.rejectWorktreeMerge;
+  const createIntegrationMerge = context?.createIntegrationMerge;
   const [approvingTask, setApprovingTask] = useState<string | null>(null);
   const [rejectingTask, setRejectingTask] = useState<string | null>(null);
+  const [mergingTask, setMergingTask] = useState<string | null>(null);
+  const [mergedTasks, setMergedTasks] = useState<ReadonlySet<string>>(new Set());
   const [approveError, setApproveError] = useState<string | null>(null);
 
   const assessments = latestMergeReviewAssessments(mergeAssessments);
@@ -610,6 +613,25 @@ export function MergeReviewCapsule({
       setApproveError(err instanceof Error ? err.message : 'Approval failed');
     } finally {
       setApprovingTask(null);
+    }
+  };
+
+  const mergeLane = async (taskId: string) => {
+    const wt = worktreeForTask(taskId);
+    if (!wt || !createIntegrationMerge) return;
+    setApproveError(null);
+    setMergingTask(taskId);
+    try {
+      const result = await createIntegrationMerge(wt.path) as { success?: boolean; conflicts?: readonly string[] };
+      if (result?.success) {
+        setMergedTasks((prev) => new Set([...prev, taskId]));
+      } else {
+        setApproveError(`Merge did not complete: ${(result?.conflicts ?? []).join(', ') || 'unknown reason'}`);
+      }
+    } catch (err) {
+      setApproveError(err instanceof Error ? err.message : 'Merge failed');
+    } finally {
+      setMergingTask(null);
     }
   };
 
@@ -654,7 +676,20 @@ export function MergeReviewCapsule({
                   {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
                 </button>
               )}
-              {rejectWorktreeMerge && worktreeForTask(assessment.taskId) && (
+              {assessment.score === 'ready' && createIntegrationMerge && worktreeForTask(assessment.taskId) && !mergedTasks.has(assessment.taskId) && (
+                <button
+                  className="merge-review-approve"
+                  type="button"
+                  disabled={mergingTask !== null}
+                  onClick={() => void mergeLane(assessment.taskId)}
+                >
+                  {mergingTask === assessment.taskId ? 'Merging…' : 'Merge to integration'}
+                </button>
+              )}
+              {mergedTasks.has(assessment.taskId) && (
+                <span className="merge-review-merged">merged to integration</span>
+              )}
+              {rejectWorktreeMerge && worktreeForTask(assessment.taskId) && !mergedTasks.has(assessment.taskId) && (
                 <button
                   className="merge-review-reject"
                   type="button"
