@@ -615,7 +615,10 @@ export async function runPostMergeTest(
   command: string
 ): Promise<{ readonly exitCode: number | undefined; readonly output: string }> {
   const sessionId = generateId('term') as TerminalSessionId;
-  const child = spawn('/bin/sh', ['-lc', command], {
+  // /bin/sh does not exist on Windows — node resolves the platform shell
+  // (cmd.exe there, sh elsewhere) when shell is true.
+  const child = spawn(command, {
+    shell: true,
     cwd,
     env: process.env,
     stdio: ['ignore', 'pipe', 'pipe'],
