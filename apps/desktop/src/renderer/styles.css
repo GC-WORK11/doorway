@@ -4565,6 +4565,7 @@ body {
 }
 .worktree-lane-runtests:hover {
   opacity: 0.95;
+}
 .worktree-lane--quiet-expander {
   opacity: 0.5;
   cursor: pointer;
