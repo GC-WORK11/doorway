@@ -236,7 +236,7 @@ export function WarpBlockCapsule({
 
   return (
     <article className="message-capsule message-capsule--doorway message-capsule--warp-block">
-      <div className="message-meta">Warp Terminal Block</div>
+      <div className="message-meta">Terminal</div>
       <div className="warp-block-header">
         <span className="warp-block-dir">{terminalSession.workingDirectory}</span>
         <code className="warp-block-cmd">{terminalSession.command || 'Process running...'}</code>
