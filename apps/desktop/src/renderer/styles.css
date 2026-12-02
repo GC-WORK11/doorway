@@ -4575,3 +4575,12 @@ body {
 .worktree-lane--quiet-expander:hover {
   opacity: 0.9;
 }
+
+/* The lanes are the cockpit's heartbeat — they stay in view while the
+   thread scrolls, because watching parallel work is the product. */
+.message-capsule--worktree {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg, #fff);
+}
