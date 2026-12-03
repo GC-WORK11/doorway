@@ -868,10 +868,6 @@ export function worktreeArchiveBlockedReason(
     return 'Select a worktree before archiving.';
   }
 
-  if (worktree.isClean === false) {
-    return `Commit or stash changes in ${worktree.path} before archiving.`;
-  }
-
   return undefined;
 }
 

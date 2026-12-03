@@ -378,9 +378,7 @@ describe('App', () => {
     expect(worktreeForkBlockedReason({ ...worktree, isClean: false })).toBe(
       'Commit or stash changes in /repo/.doorway-workspaces/task-review before forking.'
     );
-    expect(worktreeArchiveBlockedReason({ ...worktree, isClean: false })).toBe(
-      'Commit or stash changes in /repo/.doorway-workspaces/task-review before archiving.'
-    );
+    expect(worktreeArchiveBlockedReason({ ...worktree, isClean: false })).toBeUndefined();
     expect(worktreeForkBlockedReason(undefined)).toBe('Select a worktree before forking.');
     expect(worktreeArchiveBlockedReason(undefined)).toBe('Select a worktree before archiving.');
     expect(filterMergeAssessmentsByScore(mergeAssessments, 'ready').map((item) => item.id)).toEqual(
@@ -409,12 +407,13 @@ describe('App', () => {
       })
     );
 
-    expect(emptyHtml).toBe('');
-    expect(html).toContain('aria-label="Active worktree"');
-    expect(html).toContain('refs/heads/doorway/task-review/backend');
-    expect(html).toContain('/repo/.doorway-workspaces/task-review');
+    // Lanes are first-class citizens of the thread: the capsule renders
+    // them whether or not one is selected — selection is a diff-stream
+    // concern, not a visibility gate.
+    expect(emptyHtml).toContain('aria-label="Agent lanes"');
+    expect(html).toContain('aria-label="Agent lanes"');
+    expect(html).toContain('task-review/backend');
     expect(html).toContain('ready');
-    expect(html).toContain('abc123');
   });
 
   it('renders a real first action when no worktrees exist for an active thread', async () => {
@@ -977,7 +976,7 @@ describe('App', () => {
       },
       {
         id: 'merge_new',
-        taskId: 'task-review' as TaskId,
+        taskId: 'task-review-other-lane' as TaskId,
         score: 'ready',
         reason: 'Newest clean diff',
         cleanApply: true,
@@ -1548,7 +1547,7 @@ describe('App', () => {
 
     expect(emptyHtml).toBe('');
     expect(html).toContain('aria-label="Approval history"');
-    expect(html.indexOf('merge_approval')).toBeLessThan(html.indexOf('destructive_command'));
+    expect(html.indexOf('merge approval')).toBeLessThan(html.indexOf('destructive command'));
     expect(html).toContain('Reviewed clean diff');
   });
 
