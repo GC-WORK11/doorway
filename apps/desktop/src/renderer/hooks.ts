@@ -274,6 +274,7 @@ interface DoorwayAPI {
     threadId: string;
     worktreePath: string;
   }): Promise<{ path: string; patchBytes: number; worktreePath: string; branch: string }>;
+  discoverLaneTestCommand(worktreePath: string): Promise<{ testCommand: string | null }>;
   evaluateMergeReadiness(req: {
     threadId: string;
     worktreePath: string;
@@ -426,6 +427,7 @@ export function createUnavailableDoorwayAPI(): DoorwayAPI {
     archiveWorktree: async () => bridgeUnavailable('archiveWorktree'),
     archiveMergedWorktreeBranch: async () => bridgeUnavailable('archiveMergedWorktreeBranch'),
     exportRollbackPatch: async () => bridgeUnavailable('exportRollbackPatch'),
+    discoverLaneTestCommand: async () => bridgeUnavailable('discoverLaneTestCommand'),
     evaluateMergeReadiness: async () => bridgeUnavailable('evaluateMergeReadiness'),
     approveWorktreeMerge: async () => bridgeUnavailable('approveWorktreeMerge'),
     rejectWorktreeMerge: async () => bridgeUnavailable('rejectWorktreeMerge'),
@@ -1269,9 +1271,11 @@ export function useDoorway() {
       );
       if (sessions.length === 0) throw new Error('No running shell in this lane');
       const session = sessions[sessions.length - 1];
+      const { testCommand } = await api.discoverLaneTestCommand(worktreePath);
+      if (!testCommand) throw new Error('No test command in this lane');
       // A real keystroke into the lane's own shell — the proof chain picks it
       // up exactly as if the human typed it, because that is what it is.
-      await api.writeTerminal(session.id, 'npm test\r', {
+      await api.writeTerminal(session.id, `${testCommand}\r`, {
         source: 'user',
         threadId: activeThread.id,
       });
