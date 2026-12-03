@@ -155,19 +155,6 @@ export function assertCleanForkSource(
   }
 }
 
-export function assertCleanArchiveSource(
-  status: { readonly exists: boolean; readonly isClean: boolean },
-  worktreePath: string
-): void {
-  if (!status.exists) {
-    throw new Error(`Doorway worktree path no longer exists: ${worktreePath}`);
-  }
-  if (!status.isClean) {
-    throw new Error(
-      `Cannot archive dirty worktree without committing or stashing changes: ${worktreePath}`
-    );
-  }
-}
 
 // ============================================================================
 // Merge Utilities

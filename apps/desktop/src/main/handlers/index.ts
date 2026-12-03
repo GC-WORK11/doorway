@@ -11,7 +11,6 @@ export {
   latestAgentRunId,
   forkWorktreeBranchName,
   assertCleanForkSource,
-  assertCleanArchiveSource,
   buildWorktreeMergeApproval,
   latestMergeAssessmentForTask,
   assertReadyForIntegrationMerge,

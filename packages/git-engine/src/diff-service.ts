@@ -131,8 +131,9 @@ export class GitDiffService {
     }
   }
 
-  async getRollbackPatch(worktreePath: string, baseRef = 'main'): Promise<string> {
-    const { stdout } = await execFileAsync('git', ['diff', '--binary', '-R', baseRef], {
+  async getRollbackPatch(worktreePath: string, baseRef?: string): Promise<string> {
+    const resolvedBase = await this.resolveBaseRef(worktreePath, baseRef);
+    const { stdout } = await execFileAsync('git', ['diff', '--binary', '-R', resolvedBase], {
       cwd: worktreePath,
       maxBuffer: 20 * 1024 * 1024,
     });

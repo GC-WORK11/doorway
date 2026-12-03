@@ -17,7 +17,6 @@ import {
   setThreadToolEnabled,
 } from '@doorway/core';
 import {
-  assertCleanArchiveSource,
   assertCleanForkSource,
   assertAutomationMutationRequest,
   assertReadyForIntegrationMerge,
@@ -47,18 +46,6 @@ import {
 } from './handlers';
 
 describe('buildWorktreeMergeApproval', () => {
-  it('blocks worktree archive when cleanup would drop dirty filesystem state', () => {
-    expect(() => assertCleanArchiveSource({ exists: false, isClean: false }, '/repo/wt')).toThrow(
-      'Doorway worktree path no longer exists: /repo/wt'
-    );
-    expect(() => assertCleanArchiveSource({ exists: true, isClean: false }, '/repo/wt')).toThrow(
-      'Cannot archive dirty worktree without committing or stashing changes: /repo/wt'
-    );
-    expect(() =>
-      assertCleanArchiveSource({ exists: true, isClean: true }, '/repo/wt')
-    ).not.toThrow();
-  });
-
   it('blocks worktree forks that would drop dirty filesystem state', () => {
     expect(() => assertCleanForkSource({ exists: false, isClean: false }, '/repo/wt')).toThrow(
       'Doorway worktree path no longer exists: /repo/wt'
