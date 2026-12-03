@@ -78,6 +78,7 @@ import {
   getCurrentBranch,
   getStatus,
   TestCommandDiscoveryService,
+  commitAllWorktreeChanges,
 } from '@doorway/git-engine';
 import { createMergeEngine, type MergePlan } from '@doorway/review-merge';
 import type {
@@ -103,7 +104,6 @@ import {
   taskIdFromDoorwayBranch,
   forkWorktreeBranchName,
   assertCleanForkSource,
-  assertCleanArchiveSource,
   buildWorktreeMergeApproval,
   buildWorktreeMergeRejection,
   latestMergeAssessmentForTask,
@@ -1254,7 +1254,19 @@ function registerWorktreeHandlers(
       throw new Error(`Doorway worktree not found: ${worktreePath}`);
     }
 
-    assertCleanArchiveSource(await worktreeManager.getWorktreeStatus(source.path), source.path);
+    const status = await worktreeManager.getWorktreeStatus(source.path);
+    if (!status.exists) {
+      throw new Error(`Doorway worktree path no longer exists: ${source.path}`);
+    }
+
+    let uncommittedWorkCommittedToBranch = false;
+    if (!status.isClean) {
+      uncommittedWorkCommittedToBranch = await commitAllWorktreeChanges(
+        source.path,
+        'doorway: preserve uncommitted lane work before archive'
+      );
+    }
+
     await worktreeManager.deleteWorktree(source.path);
     if (deleteBranch === true) {
       await worktreeManager.deleteDoorwayBranch(source.branch);
@@ -1265,13 +1277,22 @@ function registerWorktreeHandlers(
       path: source.path,
       branch: source.branch,
       branchDeleted: deleteBranch === true,
+      uncommittedWorkCommittedToBranch,
       reason:
-        deleteBranch === true
+        (deleteBranch === true
           ? `removed worktree and deleted merged branch ${source.branch.replace(/^refs\/heads\//, '')}`
-          : `removed worktree; kept branch ${source.branch.replace(/^refs\/heads\//, '')}`,
+          : `removed worktree; kept branch ${source.branch.replace(/^refs\/heads\//, '')}`) +
+        (uncommittedWorkCommittedToBranch
+          ? '; uncommitted work committed onto the lane branch before removal'
+          : ''),
     });
 
-    return { archived: true, worktreeId: source.id, branchDeleted: deleteBranch === true };
+    return {
+      archived: true,
+      worktreeId: source.id,
+      branchDeleted: deleteBranch === true,
+      uncommittedWorkCommittedToBranch,
+    };
   });
 
   ipcMain.handle('worktree:export-rollback-patch', async (_event, { threadId, worktreePath }) => {

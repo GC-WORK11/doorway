@@ -37,6 +37,23 @@ export interface CreateWorktreeOptions {
 const DOORWAY_PREFIX = 'doorway/';
 
 /**
+ * Commit every uncommitted change in a worktree onto its current branch.
+ * Returns true when a commit was created, false when the tree was already clean.
+ */
+export async function commitAllWorktreeChanges(
+  worktreePath: string,
+  message: string
+): Promise<boolean> {
+  await execFileAsync('git', ['add', '-A'], { cwd: worktreePath });
+  const { stdout } = await execFileAsync('git', ['status', '--porcelain'], { cwd: worktreePath });
+  if (!stdout.trim()) {
+    return false;
+  }
+  await execFileAsync('git', ['commit', '-m', message], { cwd: worktreePath });
+  return true;
+}
+
+/**
  * Check if a path is a Doorway-owned worktree.
  */
 export function isDoorwayWorktree(branch: string): boolean {
