@@ -765,6 +765,7 @@ export interface WorktreeArchivedPayload {
   readonly path?: string;
   readonly branch?: string;
   readonly branchDeleted?: boolean;
+  readonly uncommittedWorkCommittedToBranch?: boolean;
   readonly reason?: string;
 }
 
