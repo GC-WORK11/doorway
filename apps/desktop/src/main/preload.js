@@ -84,6 +84,7 @@ const doorwayAPI = {
   archiveMergedWorktreeBranch: (req) =>
     ipcRenderer.invoke('worktree:archive', { ...req, deleteBranch: true }),
   exportRollbackPatch: (req) => ipcRenderer.invoke('worktree:export-rollback-patch', req),
+  discoverLaneTestCommand: (worktreePath) => ipcRenderer.invoke('worktree:discover-test-command', { worktreePath }),
   evaluateMergeReadiness: (req) => ipcRenderer.invoke('merge:evaluate-readiness', req),
   approveWorktreeMerge: (req) => ipcRenderer.invoke('merge:approve-worktree', req),
   rejectWorktreeMerge: (req) => ipcRenderer.invoke('merge:reject-worktree', req),

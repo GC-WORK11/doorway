@@ -1169,6 +1169,12 @@ function registerWorktreeHandlers(
     return worktreeManager.listWorktrees();
   });
 
+  ipcMain.handle('worktree:discover-test-command', async (_event, { worktreePath }) => {
+    const discovery = new TestCommandDiscoveryService();
+    const commands = await discovery.discover(worktreePath);
+    return { testCommand: selectPostMergeTestCommand(commands) ?? null };
+  });
+
   ipcMain.handle('worktree:diff', async (_event, { path: wtPath, threadId }) => {
     const diff = await diffService.getWorktreeDiff(wtPath);
     const files = await Promise.all(
