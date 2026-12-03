@@ -46,7 +46,11 @@ import {
 } from './peer-orchestration.js';
 import { getFaultRecoveryService } from '@doorway/core';
 import { type VaultProvider } from './brain/types.js';
-import { captureProcessTree, createSessionManager, type ProcessTreeCapture } from '@doorway/terminal-runtime';
+import {
+  captureProcessTree,
+  createSessionManager,
+  type ProcessTreeCapture,
+} from '@doorway/terminal-runtime';
 import {
   AutoCompactor,
   createAutoCompactorIntegration,
@@ -67,10 +71,7 @@ import type {
   ThreadId,
   WorktreeId,
 } from '@doorway/protocol';
-import {
-  ClarificationHandler,
-  ClarificationRequest,
-} from '@doorway/core';
+import { ClarificationHandler, ClarificationRequest } from '@doorway/core';
 import { FollowUpEngine } from './follow-up.js';
 
 // ============================================================================
@@ -254,7 +255,9 @@ export class Orchestrator {
     this.db = db;
     this.terminalManager = config.terminalManager ?? createSessionManager();
     this.processSnapshotter =
-      config.processSnapshotter === false ? null : (config.processSnapshotter ?? captureProcessTree);
+      config.processSnapshotter === false
+        ? null
+        : (config.processSnapshotter ?? captureProcessTree);
     this.taskGraph = new TaskGraphService(db);
     this.memory = new ProjectMemoryLoader(db);
     this.handoff = new HandoffPacketService(db);
@@ -562,9 +565,7 @@ export class Orchestrator {
 
     // Notify peer orchestration of agent completion before terminating
     if (run.meshAgentId) {
-      const durationMs = run.endTime
-        ? run.endTime.getTime() - run.startTime.getTime()
-        : undefined;
+      const durationMs = run.endTime ? run.endTime.getTime() - run.startTime.getTime() : undefined;
       this.peerOrchestration.onAgentCompletion({
         agentId: run.meshAgentId,
         threadId: run.threadId as string,
@@ -618,7 +619,7 @@ export class Orchestrator {
     this.activeRuns.delete(runId);
   }
 
-    /**
+  /**
    * Whether the command the adapter wants to run can ever start on this
    * machine. The launch path types the command into a shell PTY, so a
    * missing binary fails inside the terminal where nothing interprets it —
@@ -634,9 +635,7 @@ export class Orchestrator {
         return false;
       }
     }
-    const pathExt = (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM')
-      .split(';')
-      .filter(Boolean);
+    const pathExt = (process.env.PATHEXT || '.EXE;.CMD;.BAT;.COM').split(';').filter(Boolean);
     const exts = process.platform === 'win32' ? ['', ...pathExt] : [''];
     for (const dir of (process.env.PATH || '').split(process.platform === 'win32' ? ';' : ':')) {
       if (!dir) continue;
@@ -662,8 +661,8 @@ export class Orchestrator {
     if (!Orchestrator.commandResolvable(spec.command)) {
       throw new Error(
         `${spec.command} is not installed on this machine — ` +
-        `the ${adapter.name} run cannot start. Install the ${spec.command} CLI ` +
-        `or pick a provider that is available.`
+          `the ${adapter.name} run cannot start. Install the ${spec.command} CLI ` +
+          `or pick a provider that is available.`
       );
     }
 
@@ -854,7 +853,9 @@ export class Orchestrator {
 
       // Use FaultRecoveryService to detect fault and determine recovery action
       const fault = this.faultRecovery.detectFaultFromExit(exitCode, signal ?? undefined);
-      console.log(`[FaultRecovery] Detected fault: ${fault.faultType} (${fault.severity}) - ${fault.reason}`);
+      console.log(
+        `[FaultRecovery] Detected fault: ${fault.faultType} (${fault.severity}) - ${fault.reason}`
+      );
 
       const action = this.faultRecovery.determineRecoveryAction(fault, processInfo);
       console.log(`[FaultRecovery] Recovery action: ${action.type} - ${action.reason}`);
@@ -1052,7 +1053,9 @@ export class Orchestrator {
     }
 
     if (!run.isPausedForClarification || !run.clarificationRequestId) {
-      console.warn(`[Orchestrator] answerClarification: run ${runId} is not paused for clarification`);
+      console.warn(
+        `[Orchestrator] answerClarification: run ${runId} is not paused for clarification`
+      );
       return false;
     }
 
@@ -1062,7 +1065,9 @@ export class Orchestrator {
     );
 
     if (!clarificationResponse) {
-      console.warn(`[Orchestrator] answerClarification: failed to answer request: ${run.clarificationRequestId}`);
+      console.warn(
+        `[Orchestrator] answerClarification: failed to answer request: ${run.clarificationRequestId}`
+      );
       return false;
     }
 

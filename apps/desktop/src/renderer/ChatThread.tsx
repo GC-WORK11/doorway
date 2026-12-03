@@ -167,13 +167,13 @@ export function ChatThread() {
     [activeThread?.id, clarification, threadEvents]
   );
   const synthesisEvent = threadEvents?.find((e) => e.type === 'unified_thread.synthesis_created');
-  const synthesis = synthesisEvent?.payload as import('@doorway/protocol').UnifiedThreadSynthesisCreatedPayload | undefined;
+  const synthesis = synthesisEvent?.payload as
+    | import('@doorway/protocol').UnifiedThreadSynthesisCreatedPayload
+    | undefined;
   const latestGraph = taskGraphs?.[taskGraphs.length - 1];
-
 
   return (
     <div className="chat-thread thread-canvas" style={{ position: 'relative' }}>
-
       {timeline.length > 0 && (
         <motion.div
           className="message-list__stagger"

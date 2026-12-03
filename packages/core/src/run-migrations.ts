@@ -10,9 +10,7 @@ import Database from 'better-sqlite3';
 import { MigrationError } from './errors.js';
 
 const migrationDir =
-  typeof __dirname !== 'undefined'
-    ? __dirname
-    : dirname(fileURLToPath(import.meta.url));
+  typeof __dirname !== 'undefined' ? __dirname : dirname(fileURLToPath(import.meta.url));
 
 const MIGRATION_FILES = [
   '001_initial_schema.sql',
@@ -39,8 +37,10 @@ function getAppliedMigrations(db: Database.Database): Set<string> {
  * Record a migration as applied.
  */
 function recordMigration(db: Database.Database, version: string): void {
-  db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
-    .run(version, new Date().toISOString());
+  db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run(
+    version,
+    new Date().toISOString()
+  );
 }
 
 /**

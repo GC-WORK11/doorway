@@ -20,7 +20,7 @@ export class FollowUpEngine {
       .filter((e) => e.type === 'stdout' || e.type === 'stderr')
       .map((e) => e.data)
       .join('');
-    
+
     // We don't want to blow up the prompt, so we take the last 8k characters of output
     const recentOutput = rawOutput.slice(-8000);
 
@@ -51,7 +51,7 @@ Respond ONLY with JSON:
         temperature: 0.1,
       });
       const cleaned = response.replace(/^[\s\S]*?```json\n?|\n?```[\s\S]*$/g, '').trim();
-      
+
       // Fallback parse
       const parsed = JSON.parse(cleaned.startsWith('{') ? cleaned : response);
       return {

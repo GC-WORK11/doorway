@@ -122,9 +122,9 @@ describe('SessionManager', () => {
 
       expect(localManager.getOutput(result.sessionId)).toBe('yes\naccepted\n');
       expect(localManager.getCleanOutput(result.sessionId)).toBe('accepted\n');
-      expect(localManager.getDecodedTranscript(result.sessionId).map((chunk) => chunk.text)).toEqual([
-        'accepted\n',
-      ]);
+      expect(
+        localManager.getDecodedTranscript(result.sessionId).map((chunk) => chunk.text)
+      ).toEqual(['accepted\n']);
       localManager.closeAll();
     });
 
@@ -139,9 +139,9 @@ describe('SessionManager', () => {
 
       expect(localManager.getOutput(result.sessionId)).toBe('continue\nnext\n');
       expect(localManager.getCleanOutput(result.sessionId)).toBe('next\n');
-      expect(localManager.getDecodedTranscript(result.sessionId).map((chunk) => chunk.text)).toEqual([
-        'next\n',
-      ]);
+      expect(
+        localManager.getDecodedTranscript(result.sessionId).map((chunk) => chunk.text)
+      ).toEqual(['next\n']);
       localManager.closeAll();
     });
 
@@ -602,7 +602,9 @@ class FakeTerminalBackend implements TerminalBackend {
     return this.handles.get(sessionId)?.kills ?? [];
   }
 
-  getResizes(sessionId: TerminalSessionId): readonly { readonly cols: number; readonly rows: number }[] {
+  getResizes(
+    sessionId: TerminalSessionId
+  ): readonly { readonly cols: number; readonly rows: number }[] {
     return this.handles.get(sessionId)?.resizes ?? [];
   }
 

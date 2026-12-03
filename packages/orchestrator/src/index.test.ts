@@ -228,8 +228,9 @@ describe('Orchestrator', () => {
     const [request] = orchestrator.getPendingClarifications();
 
     expect(
-      getEvents(db, 'thread_1' as ThreadId).find((event) => event.type === 'clarification.requested')
-        ?.payload
+      getEvents(db, 'thread_1' as ThreadId).find(
+        (event) => event.type === 'clarification.requested'
+      )?.payload
     ).toMatchObject({
       clarificationId: request.id,
       threadId: 'thread_1',
@@ -240,9 +241,9 @@ describe('Orchestrator', () => {
 
     expect(orchestrator.answerClarification(runId, 'yes')).toBe(true);
 
-    const chunks = db
-      .prepare('SELECT text FROM terminal_chunks ORDER BY sequence ASC')
-      .all() as { text: string }[];
+    const chunks = db.prepare('SELECT text FROM terminal_chunks ORDER BY sequence ASC').all() as {
+      text: string;
+    }[];
 
     expect(chunks.map((chunk) => chunk.text)).toContain('Should I proceed?\n> ');
     expect(chunks.map((chunk) => chunk.text)).toContain('continuing after answer\n');
@@ -291,7 +292,9 @@ describe('Orchestrator', () => {
       .prepare('SELECT text, source FROM terminal_inputs ORDER BY sequence ASC')
       .all() as { readonly text: string; readonly source: string }[];
     const chunks = db
-      .prepare('SELECT text, clean_text, state_detection_json FROM terminal_chunks ORDER BY sequence ASC')
+      .prepare(
+        'SELECT text, clean_text, state_detection_json FROM terminal_chunks ORDER BY sequence ASC'
+      )
       .all() as {
       readonly text: string;
       readonly clean_text: string | null;
@@ -312,9 +315,7 @@ describe('Orchestrator', () => {
     expect(chunks.map((chunk) => chunk.clean_text ?? chunk.text).join('')).toContain(
       'Should I proceed?'
     );
-    expect(chunks.map((chunk) => chunk.clean_text ?? chunk.text).join('')).toContain(
-      'Answer:yes'
-    );
+    expect(chunks.map((chunk) => chunk.clean_text ?? chunk.text).join('')).toContain('Answer:yes');
     expect(
       chunks.some((chunk) => {
         if (!chunk.state_detection_json) return false;
@@ -322,7 +323,9 @@ describe('Orchestrator', () => {
           readonly state?: string;
           readonly signals?: readonly string[];
         };
-        return detection.state === 'awaiting_input' && detection.signals?.includes('question_pattern');
+        return (
+          detection.state === 'awaiting_input' && detection.signals?.includes('question_pattern')
+        );
       })
     ).toBe(true);
     expect(events.map((event) => event.type)).toEqual(
@@ -373,7 +376,9 @@ describe('Orchestrator', () => {
       .prepare('SELECT text, source FROM terminal_inputs ORDER BY sequence ASC')
       .all() as { readonly text: string; readonly source: string }[];
     const chunks = db
-      .prepare('SELECT COALESCE(clean_text, text) AS text FROM terminal_chunks ORDER BY sequence ASC')
+      .prepare(
+        'SELECT COALESCE(clean_text, text) AS text FROM terminal_chunks ORDER BY sequence ASC'
+      )
       .all() as { readonly text: string }[];
     const events = db.prepare('SELECT type FROM events ORDER BY sequence ASC').all() as {
       readonly type: string;
@@ -396,7 +401,12 @@ describe('Orchestrator', () => {
     );
     expect(chunks.map((chunk) => chunk.text).join('')).toContain('doorway-exit-ready');
     expect(events.map((event) => event.type)).toEqual(
-      expect.arrayContaining(['terminal.started', 'terminal.input', 'terminal.output', 'terminal.stopped'])
+      expect.arrayContaining([
+        'terminal.started',
+        'terminal.input',
+        'terminal.output',
+        'terminal.stopped',
+      ])
     );
   }, 10000);
 

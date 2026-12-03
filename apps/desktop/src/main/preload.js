@@ -70,8 +70,7 @@ const doorwayAPI = {
   stopTerminal: (sessionId) => ipcRenderer.invoke('terminal:stop', { sessionId }),
   getTerminalTranscript: (sessionId) =>
     ipcRenderer.invoke('terminal:get-transcript', { sessionId }),
-  getTerminalBlocks: (sessionId) =>
-    ipcRenderer.invoke('terminal:get-blocks', { sessionId }),
+  getTerminalBlocks: (sessionId) => ipcRenderer.invoke('terminal:get-blocks', { sessionId }),
   getTerminalInputs: (sessionId) => ipcRenderer.invoke('terminal:get-inputs', { sessionId }),
   listTerminals: (threadId) => ipcRenderer.invoke('terminal:list', { threadId }),
   listAllTerminals: () => ipcRenderer.invoke('terminal:list-all'),
@@ -84,7 +83,8 @@ const doorwayAPI = {
   archiveMergedWorktreeBranch: (req) =>
     ipcRenderer.invoke('worktree:archive', { ...req, deleteBranch: true }),
   exportRollbackPatch: (req) => ipcRenderer.invoke('worktree:export-rollback-patch', req),
-  discoverLaneTestCommand: (worktreePath) => ipcRenderer.invoke('worktree:discover-test-command', { worktreePath }),
+  discoverLaneTestCommand: (worktreePath) =>
+    ipcRenderer.invoke('worktree:discover-test-command', { worktreePath }),
   evaluateMergeReadiness: (req) => ipcRenderer.invoke('merge:evaluate-readiness', req),
   approveWorktreeMerge: (req) => ipcRenderer.invoke('merge:approve-worktree', req),
   rejectWorktreeMerge: (req) => ipcRenderer.invoke('merge:reject-worktree', req),

@@ -11,10 +11,7 @@ import type {
   WorktreeProjection,
 } from '@doorway/protocol';
 import { EmptyState } from './shared-ui';
-import {
-  evidenceTimestampLabel,
-  worktreeFirstActionPrompt,
-} from './App.helpers';
+import { evidenceTimestampLabel, worktreeFirstActionPrompt } from './App.helpers';
 
 export function DiffPatch({ patch }: { readonly patch: string }) {
   const [activeHunk, setActiveHunk] = React.useState(1);

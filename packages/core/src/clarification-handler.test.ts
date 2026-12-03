@@ -9,9 +9,7 @@ describe('ClarificationHandler', () => {
     const runId = 'run_clarification_chunk' as AgentRunId;
     const threadId = 'thread_clarification_chunk' as ThreadId;
 
-    expect(
-      handler.processOutput(sessionId, runId, threadId, 'govinda@host:~/repo$ ')
-    ).toBeNull();
+    expect(handler.processOutput(sessionId, runId, threadId, 'govinda@host:~/repo$ ')).toBeNull();
 
     const request = handler.processOutput(
       sessionId,

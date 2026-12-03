@@ -66,7 +66,10 @@ export class BlockList {
    * Update a block with partial updates. Creates a new block object.
    * Returns the updated block or undefined if not found.
    */
-  updateBlock(id: string, updates: Partial<Omit<TerminalBlock, 'id' | 'sessionId' | 'index'>>): TerminalBlock | undefined {
+  updateBlock(
+    id: string,
+    updates: Partial<Omit<TerminalBlock, 'id' | 'sessionId' | 'index'>>
+  ): TerminalBlock | undefined {
     const block = this.blockMap.get(id);
     if (!block) {
       return undefined;

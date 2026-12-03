@@ -21,7 +21,12 @@ import {
   failAutomationRun,
 } from '@doorway/core';
 import { createSessionManager } from '@doorway/terminal-runtime';
-import type { ProjectId, TerminalSessionId, ThreadId, TerminalExitClassification } from '@doorway/protocol';
+import type {
+  ProjectId,
+  TerminalSessionId,
+  ThreadId,
+  TerminalExitClassification,
+} from '@doorway/protocol';
 import { terminalSubmitLines } from '@doorway/protocol';
 import type { AgentTerminalRuntime } from './index.js';
 import { getNextRunTime } from './cron.js';
@@ -211,19 +216,13 @@ export class SchedulerRuntime {
   }
 
   private isRetryableFailure(classification: TerminalExitClassification): boolean {
-    const retryableKinds = [
-      'killed',
-      'segmentation_fault',
-      'general_error',
-      'signal',
-    ];
+    const retryableKinds = ['killed', 'segmentation_fault', 'general_error', 'signal'];
     return retryableKinds.includes(classification.kind);
   }
 
   private calculateBackoffDelay(retryCount: number): number {
     const delay =
-      this.retryPolicy.baseDelayMs *
-      Math.pow(this.retryPolicy.backoffMultiplier, retryCount);
+      this.retryPolicy.baseDelayMs * Math.pow(this.retryPolicy.backoffMultiplier, retryCount);
     return Math.min(delay, this.retryPolicy.maxDelayMs);
   }
 

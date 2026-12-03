@@ -92,7 +92,9 @@ export class SkillRegistry extends EventEmitter {
 
     this.rebuildIndex();
     this.lastReload = new Date();
-    this.emit('skills:reloaded', { totalCount: results.reduce((sum, r) => sum + r.skills.length, 0) });
+    this.emit('skills:reloaded', {
+      totalCount: results.reduce((sum, r) => sum + r.skills.length, 0),
+    });
 
     return results;
   }

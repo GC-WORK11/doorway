@@ -12,32 +12,32 @@
 
   :root {
     /* --- Backgrounds --- */
-    --bg-primary:     #F2F2F2;
-    --bg-secondary:   #FFFFFF;
-    --bg-tertiary:    #EBEBEB;
-    --bg-input:       #FFFFFF;
+    --bg-primary: #f2f2f2;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #ebebeb;
+    --bg-input: #ffffff;
 
     /* --- Text --- */
-    --text-primary:   #111111;
+    --text-primary: #111111;
     --text-secondary: #666666;
-    --text-tertiary:  #999999;
-    --text-inverse:   #FFFFFF;
+    --text-tertiary: #999999;
+    --text-inverse: #ffffff;
 
     /* --- Borders --- */
-    --border-default: #E0E0E0;
-    --border-strong:  #CCCCCC;
+    --border-default: #e0e0e0;
+    --border-strong: #cccccc;
 
     /* --- Accent --- */
-    --accent:         #111111;
-    --accent-soft:    rgba(17, 17, 17, 0.06);
+    --accent: #111111;
+    --accent-soft: rgba(17, 17, 17, 0.06);
 
     /* --- Status --- */
-    --success:        #34D399;
-    --warning:        #FBBF24;
-    --danger:         #EF4444;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #ef4444;
 
     /* --- Shadows --- */
-    --shadow-card:     0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.08);
     --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.1);
 
     /* --- Typography --- */
@@ -45,48 +45,48 @@
     --font-mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, monospace;
 
     /* --- Radius --- */
-    --radius-sm:   6px;
-    --radius-md:   10px;
-    --radius-lg:   12px;
-    --radius-xl:   16px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
     --radius-pill: 999px;
 
     /* --- Layout --- */
     --sidebar-width: 260px;
 
     /* --- Legacy --dw-* aliases (keeps existing component CSS working) --- */
-    --dw-bg:             var(--bg-primary);
-    --dw-bg-elevated:    var(--bg-secondary);
-    --dw-bg-soft:        var(--bg-tertiary);
-    --dw-bg-glass:       rgba(242, 242, 242, 0.82);
-    --dw-surface:        var(--bg-secondary);
-    --dw-surface-muted:  var(--bg-tertiary);
-    --dw-surface-hover:  rgba(0, 0, 0, 0.03);
+    --dw-bg: var(--bg-primary);
+    --dw-bg-elevated: var(--bg-secondary);
+    --dw-bg-soft: var(--bg-tertiary);
+    --dw-bg-glass: rgba(242, 242, 242, 0.82);
+    --dw-surface: var(--bg-secondary);
+    --dw-surface-muted: var(--bg-tertiary);
+    --dw-surface-hover: rgba(0, 0, 0, 0.03);
     --dw-surface-active: rgba(0, 0, 0, 0.06);
 
-    --dw-border:        var(--border-default);
+    --dw-border: var(--border-default);
     --dw-border-strong: var(--border-strong);
 
-    --dw-text:       var(--text-primary);
+    --dw-text: var(--text-primary);
     --dw-text-muted: var(--text-secondary);
-    --dw-text-soft:  var(--text-tertiary);
-    --dw-text-faint: #CCCCCC;
+    --dw-text-soft: var(--text-tertiary);
+    --dw-text-faint: #cccccc;
 
-    --dw-accent:        var(--accent);
-    --dw-accent-soft:   var(--accent-soft);
+    --dw-accent: var(--accent);
+    --dw-accent-soft: var(--accent-soft);
     --dw-accent-border: rgba(17, 17, 17, 0.12);
 
-    --dw-success:      var(--success);
+    --dw-success: var(--success);
     --dw-success-soft: rgba(52, 211, 153, 0.1);
-    --dw-warning:      var(--warning);
+    --dw-warning: var(--warning);
     --dw-warning-soft: rgba(251, 191, 36, 0.1);
-    --dw-danger:       var(--danger);
-    --dw-danger-soft:  rgba(239, 68, 68, 0.1);
-    --dw-live:         var(--success);
+    --dw-danger: var(--danger);
+    --dw-danger-soft: rgba(239, 68, 68, 0.1);
+    --dw-live: var(--success);
 
-    --dw-rail-width:      56px;
-    --dw-rail-gap:        8px;
-    --dw-sidebar-width:   var(--sidebar-width);
+    --dw-rail-width: 56px;
+    --dw-rail-gap: 8px;
+    --dw-sidebar-width: var(--sidebar-width);
     --dw-composer-height: 132px;
   }
 
@@ -95,34 +95,34 @@
      ========================================================================== */
 
   [data-theme='light'] {
-    --bg-primary:     #F2F2F2;
-    --bg-secondary:   #FFFFFF;
-    --bg-tertiary:    #EBEBEB;
-    --bg-input:       #FFFFFF;
+    --bg-primary: #f2f2f2;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #ebebeb;
+    --bg-input: #ffffff;
 
-    --text-primary:   #111111;
+    --text-primary: #111111;
     --text-secondary: #666666;
-    --text-tertiary:  #999999;
-    --text-inverse:   #FFFFFF;
+    --text-tertiary: #999999;
+    --text-inverse: #ffffff;
 
-    --border-default: #E0E0E0;
-    --border-strong:  #CCCCCC;
+    --border-default: #e0e0e0;
+    --border-strong: #cccccc;
 
-    --accent:         #111111;
-    --accent-soft:    rgba(17, 17, 17, 0.06);
+    --accent: #111111;
+    --accent-soft: rgba(17, 17, 17, 0.06);
 
-    --success:        #34D399;
-    --warning:        #FBBF24;
-    --danger:         #EF4444;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #ef4444;
 
-    --shadow-card:     0 2px 8px rgba(0, 0, 0, 0.08);
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.08);
     --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.1);
 
-    --dw-bg-glass:       rgba(242, 242, 242, 0.82);
-    --dw-surface-hover:  rgba(0, 0, 0, 0.03);
+    --dw-bg-glass: rgba(242, 242, 242, 0.82);
+    --dw-surface-hover: rgba(0, 0, 0, 0.03);
     --dw-surface-active: rgba(0, 0, 0, 0.06);
-    --dw-text-faint:     #CCCCCC;
-    --dw-accent-border:  rgba(17, 17, 17, 0.12);
+    --dw-text-faint: #cccccc;
+    --dw-accent-border: rgba(17, 17, 17, 0.12);
   }
 
   /* ==========================================================================
@@ -130,36 +130,36 @@
      ========================================================================== */
 
   [data-theme='dark'] {
-    --bg-primary:     #111111;
-    --bg-secondary:   #1A1A1A;
-    --bg-tertiary:    #252525;
-    --bg-input:       #1A1A1A;
+    --bg-primary: #111111;
+    --bg-secondary: #1a1a1a;
+    --bg-tertiary: #252525;
+    --bg-input: #1a1a1a;
 
-    --text-primary:   #E4E4E7;
-    --text-secondary: #A1A1AA;
-    --text-tertiary:  #71717A;
-    --text-inverse:   #111111;
+    --text-primary: #e4e4e7;
+    --text-secondary: #a1a1aa;
+    --text-tertiary: #71717a;
+    --text-inverse: #111111;
 
-    --border-default: #2A2A2A;
-    --border-strong:  #3F3F46;
+    --border-default: #2a2a2a;
+    --border-strong: #3f3f46;
 
-    --accent:         #E4E4E7;
-    --accent-soft:    rgba(228, 228, 231, 0.08);
+    --accent: #e4e4e7;
+    --accent-soft: rgba(228, 228, 231, 0.08);
 
-    --success:        #34D399;
-    --warning:        #FBBF24;
-    --danger:         #F87171;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
 
-    --shadow-card:     0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
     --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.35);
 
-    --dw-bg-glass:       rgba(17, 17, 17, 0.82);
-    --dw-surface-hover:  rgba(255, 255, 255, 0.04);
+    --dw-bg-glass: rgba(17, 17, 17, 0.82);
+    --dw-surface-hover: rgba(255, 255, 255, 0.04);
     --dw-surface-active: rgba(255, 255, 255, 0.07);
-    --dw-text-faint:     #3F3F46;
-    --dw-accent-border:  rgba(228, 228, 231, 0.15);
-    --dw-danger:         #F87171;
-    --dw-danger-soft:    rgba(248, 113, 113, 0.1);
+    --dw-text-faint: #3f3f46;
+    --dw-accent-border: rgba(228, 228, 231, 0.15);
+    --dw-danger: #f87171;
+    --dw-danger-soft: rgba(248, 113, 113, 0.1);
   }
 
   /* ==========================================================================

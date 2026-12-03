@@ -117,11 +117,13 @@ export class TerminalDecoder {
       const sequence = input.slice(index, end + 1);
       const final = input[end];
       const screenBufferEvent = this.screenBufferEvent(sequence, final);
-      const event = screenBufferEvent ?? (final === 'K'
-        ? ({ type: 'erase_line', sequence } as const)
-        : final === 'J'
-          ? ({ type: 'erase_display', sequence } as const)
-        : ({ type: 'csi', sequence, final } as const));
+      const event =
+        screenBufferEvent ??
+        (final === 'K'
+          ? ({ type: 'erase_line', sequence } as const)
+          : final === 'J'
+            ? ({ type: 'erase_display', sequence } as const)
+            : ({ type: 'csi', sequence, final } as const));
       return { event, nextIndex: end + 1 };
     }
 
@@ -319,10 +321,7 @@ function findCsiEnd(input: string, start: number): number {
   return -1;
 }
 
-function findStringControlEnd(
-  input: string,
-  start: number
-): { readonly nextIndex: number } | null {
+function findStringControlEnd(input: string, start: number): { readonly nextIndex: number } | null {
   const bellIndex = input.indexOf(BEL, start);
   const stIndex = input.indexOf(`${ESC}\\`, start);
 

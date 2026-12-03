@@ -1,201 +1,410 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Doorway — run several AI coding agents side by side</title>
-<meta name="description" content="One agent is a gamble. Doorway runs a fleet of them locally, each in its own git worktree, each visible in its own terminal — and nothing reaches your main branch until you have read the diff and said yes.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90' font-family='monospace' fill='%23e7e5e4'>⌂</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ink: #e7e5e4;
-    --ink-2: #a8a29e;
-    --ink-3: #78716c;
-    --ink-4: #57534e;
-    --line: #292524;
-    --panel: #0c0a09;
-    --accent: #34d399;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    background: var(--panel);
-    color: var(--ink);
-    font-family: 'Inter', system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  ::selection { background: rgba(52, 211, 153, 0.25); }
-  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-  .wrap { max-width: 1024px; margin: 0 auto; padding: 0 24px; }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Doorway — run several AI coding agents side by side</title>
+    <meta
+      name="description"
+      content="One agent is a gamble. Doorway runs a fleet of them locally, each in its own git worktree, each visible in its own terminal — and nothing reaches your main branch until you have read the diff and said yes."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90' font-family='monospace' fill='%23e7e5e4'>⌂</text></svg>"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #e7e5e4;
+        --ink-2: #a8a29e;
+        --ink-3: #78716c;
+        --ink-4: #57534e;
+        --line: #292524;
+        --panel: #0c0a09;
+        --accent: #34d399;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--panel);
+        color: var(--ink);
+        font-family: 'Inter', system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: rgba(52, 211, 153, 0.25);
+      }
+      .mono {
+        font-family: 'JetBrains Mono', ui-monospace, monospace;
+      }
+      .wrap {
+        max-width: 1024px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
 
-  nav {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 24px 0;
-  }
-  nav .brand { font-family: 'JetBrains Mono', monospace; font-size: 14px; letter-spacing: 0.2em; color: var(--ink); }
-  nav .links { display: flex; gap: 24px; }
-  nav .links a {
-    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink-2);
-    text-decoration: none; transition: color 0.15s;
-  }
-  nav .links a:hover { color: var(--ink); }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 0;
+      }
+      nav .brand {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 14px;
+        letter-spacing: 0.2em;
+        color: var(--ink);
+      }
+      nav .links {
+        display: flex;
+        gap: 24px;
+      }
+      nav .links a {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        color: var(--ink-2);
+        text-decoration: none;
+        transition: color 0.15s;
+      }
+      nav .links a:hover {
+        color: var(--ink);
+      }
 
-  .hero { padding: 88px 0 64px; }
-  .kicker {
-    font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.35em;
-    text-transform: uppercase; color: var(--ink-3);
-  }
-  h1 {
-    margin-top: 20px; font-size: clamp(2.4rem, 5.4vw, 3.9rem); font-weight: 600;
-    letter-spacing: -0.025em; line-height: 1.06; max-width: 15ch;
-  }
-  h1 .dim { color: var(--ink-3); }
-  .lede {
-    margin-top: 24px; font-size: 15.5px; line-height: 1.7; color: var(--ink-2); max-width: 560px;
-  }
+      .hero {
+        padding: 88px 0 64px;
+      }
+      .kicker {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      h1 {
+        margin-top: 20px;
+        font-size: clamp(2.4rem, 5.4vw, 3.9rem);
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.06;
+        max-width: 15ch;
+      }
+      h1 .dim {
+        color: var(--ink-3);
+      }
+      .lede {
+        margin-top: 24px;
+        font-size: 15.5px;
+        line-height: 1.7;
+        color: var(--ink-2);
+        max-width: 560px;
+      }
 
-  .video-shell {
-    margin-top: 56px;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    overflow: hidden;
-    background: #000;
-    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
-  }
-  .video-shell video { display: block; width: 100%; height: auto; }
-  .video-caption {
-    margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
-    color: var(--ink-4);
-  }
+      .video-shell {
+        margin-top: 56px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #000;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+      }
+      .video-shell video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .video-caption {
+        margin-top: 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--ink-4);
+      }
 
-  .flow { padding: 96px 0; border-top: 1px solid var(--line); margin-top: 80px; }
-  .flow h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); font-weight: 600; letter-spacing: -0.02em; max-width: 22ch; }
-  .steps { margin-top: 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px 32px; }
-  .step .num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-4); }
-  .step h3 {
-    margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
-    letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink); font-weight: 500;
-  }
-  .step p { margin-top: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+      .flow {
+        padding: 96px 0;
+        border-top: 1px solid var(--line);
+        margin-top: 80px;
+      }
+      .flow h2 {
+        font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        max-width: 22ch;
+      }
+      .steps {
+        margin-top: 48px;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 40px 32px;
+      }
+      .step .num {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--ink-4);
+      }
+      .step h3 {
+        margin-top: 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12.5px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .step p {
+        margin-top: 10px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--ink-2);
+      }
 
-  .terminal {
-    margin-top: 64px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
-    background: #000;
-  }
-  .terminal .bar {
-    display: flex; align-items: center; gap: 7px; padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-  }
-  .terminal .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
-  .terminal .bar span:last-child { margin-left: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-4); }
-  .terminal pre {
-    padding: 20px 22px; font-family: 'JetBrains Mono', monospace; font-size: 13px;
-    line-height: 1.75; color: var(--ink-2); overflow-x: auto;
-  }
-  .terminal .c { color: var(--ink-4); }
-  .terminal .g { color: var(--accent); }
-  .terminal .w { color: var(--ink); }
+      .terminal {
+        margin-top: 64px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #000;
+      }
+      .terminal .bar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .terminal .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--line);
+      }
+      .terminal .bar span:last-child {
+        margin-left: 10px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--ink-4);
+      }
+      .terminal pre {
+        padding: 20px 22px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        line-height: 1.75;
+        color: var(--ink-2);
+        overflow-x: auto;
+      }
+      .terminal .c {
+        color: var(--ink-4);
+      }
+      .terminal .g {
+        color: var(--accent);
+      }
+      .terminal .w {
+        color: var(--ink);
+      }
 
-  .status { padding: 80px 0; border-top: 1px solid var(--line); }
-  .status h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; letter-spacing: -0.02em; }
-  .status table { width: 100%; margin-top: 32px; border-collapse: collapse; font-size: 13.5px; }
-  .status td {
-    padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--ink-2);
-  }
-  .status td:first-child { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--ink); }
-  .status td:last-child { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); }
+      .status {
+        padding: 80px 0;
+        border-top: 1px solid var(--line);
+      }
+      .status h2 {
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .status table {
+        width: 100%;
+        margin-top: 32px;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+      .status td {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        color: var(--ink-2);
+      }
+      .status td:first-child {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12.5px;
+        color: var(--ink);
+      }
+      .status td:last-child {
+        text-align: right;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 12px;
+        color: var(--accent);
+      }
 
-  .cta { padding: 88px 0 96px; border-top: 1px solid var(--line); text-align: left; }
-  .cta h2 { font-size: clamp(1.8rem, 3.6vw, 2.5rem); font-weight: 600; letter-spacing: -0.02em; max-width: 20ch; }
-  .cta p { margin-top: 16px; font-size: 14.5px; line-height: 1.65; color: var(--ink-2); max-width: 520px; }
-  .cta .actions { margin-top: 32px; display: flex; gap: 14px; flex-wrap: wrap; }
-  .cta a.btn {
-    display: inline-block; padding: 12px 22px; border-radius: 12px; font-size: 13.5px;
-    font-weight: 600; text-decoration: none; transition: transform 0.1s, background 0.15s;
-  }
-  .cta a.btn:active { transform: scale(0.98); }
-  .cta a.primary { background: var(--ink); color: var(--panel); }
-  .cta a.primary:hover { background: #fff; }
-  .cta a.ghost { border: 1px solid var(--line); color: var(--ink-2); }
-  .cta a.ghost:hover { border-color: var(--ink-3); color: var(--ink); }
+      .cta {
+        padding: 88px 0 96px;
+        border-top: 1px solid var(--line);
+        text-align: left;
+      }
+      .cta h2 {
+        font-size: clamp(1.8rem, 3.6vw, 2.5rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        max-width: 20ch;
+      }
+      .cta p {
+        margin-top: 16px;
+        font-size: 14.5px;
+        line-height: 1.65;
+        color: var(--ink-2);
+        max-width: 520px;
+      }
+      .cta .actions {
+        margin-top: 32px;
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .cta a.btn {
+        display: inline-block;
+        padding: 12px 22px;
+        border-radius: 12px;
+        font-size: 13.5px;
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+          transform 0.1s,
+          background 0.15s;
+      }
+      .cta a.btn:active {
+        transform: scale(0.98);
+      }
+      .cta a.primary {
+        background: var(--ink);
+        color: var(--panel);
+      }
+      .cta a.primary:hover {
+        background: #fff;
+      }
+      .cta a.ghost {
+        border: 1px solid var(--line);
+        color: var(--ink-2);
+      }
+      .cta a.ghost:hover {
+        border-color: var(--ink-3);
+        color: var(--ink);
+      }
 
-  footer { border-top: 1px solid var(--line); padding: 32px 0; }
-  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-  footer span { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-4); }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 32px 0;
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      footer span {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        color: var(--ink-4);
+      }
 
-  @media (max-width: 640px) {
-    .hero { padding: 56px 0 40px; }
-    nav .links { gap: 16px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    * { transition: none !important; }
-  }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <nav>
-    <span class="brand mono">⌂ doorway</span>
-    <div class="links">
-      <a href="#how">how</a>
-      <a href="#status">status</a>
-      <a href="https://github.com/GC-WORK11/doorway">github</a>
-    </div>
-  </nav>
+      @media (max-width: 640px) {
+        .hero {
+          padding: 56px 0 40px;
+        }
+        nav .links {
+          gap: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <span class="brand mono">⌂ doorway</span>
+        <div class="links">
+          <a href="#how">how</a>
+          <a href="#status">status</a>
+          <a href="https://github.com/GC-WORK11/doorway">github</a>
+        </div>
+      </nav>
 
-  <section class="hero">
-    <p class="kicker">local-first cockpit for agent fleets</p>
-    <h1>One agent is a gamble. <span class="dim">A fleet, reviewed, is a workforce.</span></h1>
-    <p class="lede">
-      Doorway runs several AI coding agents side by side on your own machine — each in
-      its own git worktree, each visible in its own terminal. Nothing reaches your main
-      branch until you have read the diff and said yes. Your code and your credentials
-      never leave the box.
-    </p>
+      <section class="hero">
+        <p class="kicker">local-first cockpit for agent fleets</p>
+        <h1>One agent is a gamble. <span class="dim">A fleet, reviewed, is a workforce.</span></h1>
+        <p class="lede">
+          Doorway runs several AI coding agents side by side on your own machine — each in its own
+          git worktree, each visible in its own terminal. Nothing reaches your main branch until you
+          have read the diff and said yes. Your code and your credentials never leave the box.
+        </p>
 
-    <div class="video-shell">
-      <video controls preload="metadata" playsinline poster="">
-        <source src="demo.mp4" type="video/mp4">
-      </video>
-    </div>
-    <p class="video-caption">the walkthrough — what the cockpit is, why it exists, who it is for</p>
-  </section>
+        <div class="video-shell">
+          <video controls preload="metadata" playsinline poster="">
+            <source src="demo.mp4" type="video/mp4" />
+          </video>
+        </div>
+        <p class="video-caption">
+          the walkthrough — what the cockpit is, why it exists, who it is for
+        </p>
+      </section>
 
-  <section class="flow" id="how">
-    <h2>Agents propose. Worktrees isolate. You decide.</h2>
-    <div class="steps">
-      <div class="step">
-        <span class="num">01</span>
-        <h3>spawn</h3>
-        <p>Each agent gets its own terminal and its own git worktree — real isolation, not tabs over one working copy. Watch them think in parallel, or let them run.</p>
-      </div>
-      <div class="step">
-        <span class="num">02</span>
-        <h3>isolate</h3>
-        <p>Worktrees mean an agent can never trample another's work — or yours. Every experiment stays in its own branch until it earns its way out.</p>
-      </div>
-      <div class="step">
-        <span class="num">03</span>
-        <h3>review</h3>
-        <p>The bottleneck in agentic coding is not generation, it is review. Doorway is built around the diff: read what changed, ask for changes, or merge.</p>
-      </div>
-      <div class="step">
-        <span class="num">04</span>
-        <h3>merge</h3>
-        <p>Nothing reaches main until you say yes. The merge is a decision you make with the evidence in front of you — not a hope you harbor overnight.</p>
-      </div>
-    </div>
+      <section class="flow" id="how">
+        <h2>Agents propose. Worktrees isolate. You decide.</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="num">01</span>
+            <h3>spawn</h3>
+            <p>
+              Each agent gets its own terminal and its own git worktree — real isolation, not tabs
+              over one working copy. Watch them think in parallel, or let them run.
+            </p>
+          </div>
+          <div class="step">
+            <span class="num">02</span>
+            <h3>isolate</h3>
+            <p>
+              Worktrees mean an agent can never trample another's work — or yours. Every experiment
+              stays in its own branch until it earns its way out.
+            </p>
+          </div>
+          <div class="step">
+            <span class="num">03</span>
+            <h3>review</h3>
+            <p>
+              The bottleneck in agentic coding is not generation, it is review. Doorway is built
+              around the diff: read what changed, ask for changes, or merge.
+            </p>
+          </div>
+          <div class="step">
+            <span class="num">04</span>
+            <h3>merge</h3>
+            <p>
+              Nothing reaches main until you say yes. The merge is a decision you make with the
+              evidence in front of you — not a hope you harbor overnight.
+            </p>
+          </div>
+        </div>
 
-    <div class="terminal">
-      <div class="bar">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span>doorway — a fleet at work</span>
-      </div>
-      <pre><span class="c"># three agents, three worktrees, one cockpit</span>
+        <div class="terminal">
+          <div class="bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span>doorway — a fleet at work</span>
+          </div>
+          <pre><span class="c"># three agents, three worktrees, one cockpit</span>
 <span class="w">$ doorway spawn</span> refactor-auth   <span class="c">"migrate auth to passkeys"</span>
 <span class="w">$ doorway spawn</span> fix-flaky-tests <span class="c">"stabilize the ci suite"</span>
 <span class="w">$ doorway spawn</span> docs-refresh    <span class="c">"rewrite the onboarding docs"</span>
@@ -203,47 +412,90 @@
 <span class="g">✓ refactor-auth</span>   finished — 14 files changed, diff ready for review
 <span class="g">✓ fix-flaky-tests</span> finished — 3 files changed, diff ready for review
 <span class="c">· docs-refresh</span>    working — 6 chapters rewritten so far</pre>
-    </div>
-  </section>
+        </div>
+      </section>
 
-  <section class="status" id="status">
-    <h2>Built like infrastructure, not a demo</h2>
-    <table>
-      <tr><td>@doorway/protocol</td><td>typed contracts between every piece</td><td>18 tests</td></tr>
-      <tr><td>@doorway/core</td><td>the cockpit's heart — sessions, state</td><td>33 tests</td></tr>
-      <tr><td>@doorway/terminal-runtime</td><td>real PTYs, real transcripts</td><td>14 tests</td></tr>
-      <tr><td>@doorway/git-engine</td><td>worktrees, branches, isolation</td><td>12 tests</td></tr>
-      <tr><td>@doorway/review-merge</td><td>the diff is the decision</td><td>18 tests</td></tr>
-      <tr><td>@doorway/orchestrator</td><td>the fleet, coordinated</td><td>13 tests</td></tr>
-      <tr><td>@doorway/desktop</td><td>the electron cockpit itself</td><td>139 total</td></tr>
-    </table>
-  </section>
+      <section class="status" id="status">
+        <h2>Built like infrastructure, not a demo</h2>
+        <table>
+          <tr>
+            <td>@doorway/protocol</td>
+            <td>typed contracts between every piece</td>
+            <td>18 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/core</td>
+            <td>the cockpit's heart — sessions, state</td>
+            <td>33 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/terminal-runtime</td>
+            <td>real PTYs, real transcripts</td>
+            <td>14 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/git-engine</td>
+            <td>worktrees, branches, isolation</td>
+            <td>12 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/review-merge</td>
+            <td>the diff is the decision</td>
+            <td>18 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/orchestrator</td>
+            <td>the fleet, coordinated</td>
+            <td>13 tests</td>
+          </tr>
+          <tr>
+            <td>@doorway/desktop</td>
+            <td>the electron cockpit itself</td>
+            <td>139 total</td>
+          </tr>
+        </table>
+      </section>
 
-  <section class="cta">
-    <h2>The cockpit is open source. The fleet is waiting.</h2>
-    <p>
-      Doorway is built in the open. Clone it, run the tests, watch the architecture hold.
-      Desktop builds for Linux, Windows and macOS ship from the release pipeline.
-    </p>
-    <div class="actions">
-      <a class="btn primary" href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-win.exe">download for windows</a>
-      <a class="btn ghost" href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-mac.dmg">macOS</a>
-      <a class="btn ghost" href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-linux.AppImage">linux</a>
-    </div>
-    <p style="margin-top: 14px; font-size: 12.5px; color: #78716c;">
-      v0.1.4 — built by the release pipeline on all three operating systems, CI green.
-      unsigned for now: your OS will ask before it trusts the binary, and that is the honest shape of an early build.
-      <a href="https://github.com/GC-WORK11/doorway" style="color: #a8a29e;">the repository</a> ·
-      <a href="https://github.com/GC-WORK11/doorway/releases" style="color: #a8a29e;">all releases</a>
-    </p>
-  </section>
+      <section class="cta">
+        <h2>The cockpit is open source. The fleet is waiting.</h2>
+        <p>
+          Doorway is built in the open. Clone it, run the tests, watch the architecture hold.
+          Desktop builds for Linux, Windows and macOS ship from the release pipeline.
+        </p>
+        <div class="actions">
+          <a
+            class="btn primary"
+            href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-win.exe"
+            >download for windows</a
+          >
+          <a
+            class="btn ghost"
+            href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-mac.dmg"
+            >macOS</a
+          >
+          <a
+            class="btn ghost"
+            href="https://github.com/GC-WORK11/doorway/releases/latest/download/doorway-linux.AppImage"
+            >linux</a
+          >
+        </div>
+        <p style="margin-top: 14px; font-size: 12.5px; color: #78716c">
+          v0.1.4 — built by the release pipeline on all three operating systems, CI green. unsigned
+          for now: your OS will ask before it trusts the binary, and that is the honest shape of an
+          early build.
+          <a href="https://github.com/GC-WORK11/doorway" style="color: #a8a29e">the repository</a> ·
+          <a href="https://github.com/GC-WORK11/doorway/releases" style="color: #a8a29e"
+            >all releases</a
+          >
+        </p>
+      </section>
 
-  <footer>
-    <div class="wrap" style="padding: 0;">
-      <span>doorway — local-first cockpit for visible terminal agents</span>
-      <span>your code and your credentials never leave the box</span>
+      <footer>
+        <div class="wrap" style="padding: 0">
+          <span>doorway — local-first cockpit for visible terminal agents</span>
+          <span>your code and your credentials never leave the box</span>
+        </div>
+      </footer>
     </div>
-  </footer>
-</div>
-</body>
+  </body>
 </html>

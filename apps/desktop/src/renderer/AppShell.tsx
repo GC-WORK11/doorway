@@ -13,12 +13,19 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { showCommands, setShowCommands, runSlashCommand, worktrees, selectedWorktreePath, worktreeAssessments } = useHarnessState();
+  const {
+    showCommands,
+    setShowCommands,
+    runSlashCommand,
+    worktrees,
+    selectedWorktreePath,
+    worktreeAssessments,
+  } = useHarnessState();
 
   return (
     <div className="app-shell" data-theme="light">
       <WorkspaceChrome />
-      
+
       <div className="app-main-content">
         {/* The lanes dock outside the scroll: watching parallel work is the
             product, so the lanes hold their post above the viewport no

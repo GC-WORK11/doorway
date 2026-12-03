@@ -117,8 +117,9 @@ interface FakePty extends IPty {
 }
 
 function fakePty(): FakePty {
-  let exitHandler: ((event: { readonly exitCode: number; readonly signal?: number | string }) => void) | null =
-    null;
+  let exitHandler:
+    | ((event: { readonly exitCode: number; readonly signal?: number | string }) => void)
+    | null = null;
   return {
     pid: 1234,
     fd: 1,
@@ -126,7 +127,10 @@ function fakePty(): FakePty {
     handleFlowControl: false,
     onData: vi.fn(),
     onExit: vi.fn((handler) => {
-      exitHandler = handler as (event: { readonly exitCode: number; readonly signal?: number | string }) => void;
+      exitHandler = handler as (event: {
+        readonly exitCode: number;
+        readonly signal?: number | string;
+      }) => void;
       return { dispose: vi.fn() };
     }),
     resize: vi.fn(),

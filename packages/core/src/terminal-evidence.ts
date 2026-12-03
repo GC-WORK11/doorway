@@ -449,7 +449,14 @@ export function appendTerminalChunk(
 
   const detection = detectTerminalAttention(cleanText, isStderr);
   if (detection && (!stateDetection || detection.state === 'needs_approval')) {
-    recordTerminalAttention(db, threadId, options.sessionId, detection, 'terminal_output', cleanText);
+    recordTerminalAttention(
+      db,
+      threadId,
+      options.sessionId,
+      detection,
+      'terminal_output',
+      cleanText
+    );
   }
 
   return {

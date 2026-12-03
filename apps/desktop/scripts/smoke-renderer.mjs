@@ -712,7 +712,8 @@ try {
     );
     assert(
       permissionIpc.terminalWrites.some(
-        (entry) => entry.sessionId === 'session_approval' && (entry.data === 'n\n' || entry.data === 'n\r')
+        (entry) =>
+          entry.sessionId === 'session_approval' && (entry.data === 'n\n' || entry.data === 'n\r')
       ),
       'live permission denial did not send terminal input'
     );

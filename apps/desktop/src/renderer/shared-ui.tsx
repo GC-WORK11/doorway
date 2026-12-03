@@ -158,7 +158,12 @@ export function FirstRunProjectPanel({
         </svg>
         <h2>Open a local repository</h2>
         <p>Drop your project folder here, or click to browse</p>
-        <button type="button" className="select-folder-btn" disabled={loading} onClick={onSelectFolder}>
+        <button
+          type="button"
+          className="select-folder-btn"
+          disabled={loading}
+          onClick={onSelectFolder}
+        >
           Select Folder
         </button>
       </div>

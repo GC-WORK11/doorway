@@ -10,10 +10,7 @@ import { useTerminalStream } from './useTerminalStream';
  * Render blocks as terminal text.
  * Each block is rendered as: $ command\noutput\n
  */
-export function terminalBlocksText(
-  blocks: readonly TerminalBlock[],
-  fallbackText: string
-): string {
+export function terminalBlocksText(blocks: readonly TerminalBlock[], fallbackText: string): string {
   if (blocks.length === 0) {
     return fallbackText;
   }
@@ -50,8 +47,7 @@ export function terminalSurfaceStatusLabel(
   activeTerminalSessionId: string | null
 ): string {
   // Check if it's blocks (has 'command' property) or chunks (has 'text' property)
-  const isBlocks =
-    blocks.length > 0 && 'command' in blocks[0];
+  const isBlocks = blocks.length > 0 && 'command' in blocks[0];
 
   if (isBlocks) {
     return `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`;
@@ -157,10 +153,7 @@ export function TerminalSurface({
     return terminalSurfaceText(terminalTranscript, fallbackText);
   }, [fallbackText, terminalTranscript, terminalBlocks]);
 
-  const statusLabel = terminalSurfaceStatusLabel(
-    terminalBlocks ?? [],
-    activeTerminalSessionId
-  );
+  const statusLabel = terminalSurfaceStatusLabel(terminalBlocks ?? [], activeTerminalSessionId);
   const canWrite = Boolean(activeTerminalSessionId && onInput);
 
   useEffect(() => {

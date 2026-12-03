@@ -14,7 +14,11 @@ import { DoorwayEventBus } from './event-bus.js';
 import { getThreadOperationalMemory } from './operational-memory.js';
 import { createCompactCheckpoint } from './compact-checkpoint.js';
 import { listProviderModels } from './provider-models.js';
-import { createPatternSurfaceService, PatternSurfaceService, type PatternEvent } from './pattern-surface.js';
+import {
+  createPatternSurfaceService,
+  PatternSurfaceService,
+  type PatternEvent,
+} from './pattern-surface.js';
 
 // ============================================================================
 // Types
@@ -267,7 +271,9 @@ export class SelfAdaptationService {
   /**
    * Evaluate context and suggest adaptations based on patterns
    */
-  async evaluateContextAdaptations(context: AdaptationContext): Promise<readonly AdaptationResult[]> {
+  async evaluateContextAdaptations(
+    context: AdaptationContext
+  ): Promise<readonly AdaptationResult[]> {
     const results: AdaptationResult[] = [];
 
     if (this.shouldAutoCompact(context)) {
@@ -409,7 +415,10 @@ export class SelfAdaptationService {
     }
   }
 
-  private adjustCompaction(context: AdaptationContext, trigger: AdaptationTrigger): AdaptationResult {
+  private adjustCompaction(
+    context: AdaptationContext,
+    trigger: AdaptationTrigger
+  ): AdaptationResult {
     const thresholdMatch = context.currentInput.match(/\/compact\s+(\d+)%/i);
     const isDisabling = /(?:disable|turn off|stop)/i.test(context.currentInput);
 
@@ -469,8 +478,8 @@ export class SelfAdaptationService {
     }
 
     const availableModels = listProviderModels(this.db);
-    const selectedModel = availableModels.find(
-      (m) => m.modelId.toLowerCase().includes(modelId.toLowerCase())
+    const selectedModel = availableModels.find((m) =>
+      m.modelId.toLowerCase().includes(modelId.toLowerCase())
     );
 
     if (!selectedModel) {
@@ -549,9 +558,7 @@ export class SelfAdaptationService {
     const patterns = this.patternSurface.getPatterns();
     const suggestions = this.patternSurface.getSuggestions();
 
-    const relevantPatterns = patterns.filter(
-      (p) => p.frequency >= 3 && p.confidence >= 0.6
-    );
+    const relevantPatterns = patterns.filter((p) => p.frequency >= 3 && p.confidence >= 0.6);
 
     return {
       applied: true,
@@ -709,9 +716,7 @@ export class SelfAdaptationService {
     };
   }
 
-  private async createModelSwitchResult(
-    context: AdaptationContext
-  ): Promise<AdaptationResult> {
+  private async createModelSwitchResult(context: AdaptationContext): Promise<AdaptationResult> {
     const model = this.getRecommendedModel(context);
 
     if (!model) {

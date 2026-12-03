@@ -57,14 +57,33 @@ export function ComposerInput() {
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
     >
       <button className="composer-btn" type="button" aria-label="Attach file">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
         </svg>
       </button>
 
       <button className="composer-btn" type="button" aria-label="Add action">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
       </button>
 
@@ -74,8 +93,17 @@ export function ComposerInput() {
         onClick={() => setShowModelDropdown(!showModelDropdown)}
       >
         <span>{provider === 'agy' ? 'Agy CLI' : readableProvider}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="6 9 12 15 18 9"/>
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polyline points="6 9 12 15 18 9" />
         </svg>
         {showModelDropdown && (
           <div
@@ -92,7 +120,7 @@ export function ComposerInput() {
               display: 'flex',
               flexDirection: 'column',
               padding: '4px',
-              minWidth: '120px'
+              minWidth: '120px',
             }}
           >
             {['claude', 'codex', 'gemini', 'cursor', 'agy', 'fixture-agent'].map((prov) => (
@@ -108,7 +136,7 @@ export function ComposerInput() {
                   cursor: 'pointer',
                   borderRadius: '4px',
                   color: '#111',
-                  fontWeight: (provider || 'claude') === prov ? 'bold' : 'normal'
+                  fontWeight: (provider || 'claude') === prov ? 'bold' : 'normal',
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -116,7 +144,7 @@ export function ComposerInput() {
                   setShowModelDropdown(false);
                 }}
               >
-                {prov === 'agy' ? 'Agy CLI' : (prov.charAt(0).toUpperCase() + prov.slice(1))}
+                {prov === 'agy' ? 'Agy CLI' : prov.charAt(0).toUpperCase() + prov.slice(1)}
               </button>
             ))}
           </div>
@@ -141,8 +169,18 @@ export function ComposerInput() {
         onClick={() => void submitPrompt()}
         aria-label="Send prompt"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <line x1="12" y1="19" x2="12" y2="5" />
+          <polyline points="5 12 12 5 19 12" />
         </svg>
       </button>
 

@@ -95,8 +95,9 @@ export class SessionManager {
   private readonly exitCallbacks: Set<
     (sessionId: TerminalSessionId, exitCode: number | undefined, signal: string | null) => void
   > = new Set();
-  private readonly blockEventCallbacks: Set<(sessionId: TerminalSessionId, event: BlockEvent) => void> =
-    new Set();
+  private readonly blockEventCallbacks: Set<
+    (sessionId: TerminalSessionId, event: BlockEvent) => void
+  > = new Set();
   private readonly faultRecovery: FaultRecoveryService;
   private readonly sessionGracePeriodMs: number;
   private readonly stateConfirmationDelayMs: number;
@@ -268,7 +269,9 @@ export class SessionManager {
       const pid = handle.pid;
       if (typeof pid === 'number' && pid > 0 && !pidAlive(pid)) {
         clearInterval(livenessTimer);
-        console.log(`[SessionManager] watchdog: pid ${pid} dead for session ${sessionId.slice(0, 16)} — synthesizing exit`);
+        console.log(
+          `[SessionManager] watchdog: pid ${pid} dead for session ${sessionId.slice(0, 16)} — synthesizing exit`
+        );
         reportExit(undefined, null);
       }
     }, 2000);
@@ -292,7 +295,9 @@ export class SessionManager {
     };
 
     handle.onExit((exitCode, signal) => {
-      console.log(`[SessionManager] backend onExit fired for ${sessionId.slice(0, 16)} code=${exitCode}`);
+      console.log(
+        `[SessionManager] backend onExit fired for ${sessionId.slice(0, 16)} code=${exitCode}`
+      );
       reportExit(exitCode, signal);
 
       // Schedule deletion after grace period to allow transcript queries
@@ -453,7 +458,11 @@ export class SessionManager {
    * Subscribe to terminal output for all active and future sessions.
    */
   onData(
-    callback: (sessionId: TerminalSessionId, data: string, decodedChunk?: DecodedTranscriptChunk) => void
+    callback: (
+      sessionId: TerminalSessionId,
+      data: string,
+      decodedChunk?: DecodedTranscriptChunk
+    ) => void
   ): () => void {
     this.dataCallbacks.add(callback);
     return () => {
@@ -489,7 +498,11 @@ export class SessionManager {
    * Subscribe to terminal exits for all active and future sessions.
    */
   onExit(
-    callback: (sessionId: TerminalSessionId, exitCode: number | undefined, signal: string | null) => void
+    callback: (
+      sessionId: TerminalSessionId,
+      exitCode: number | undefined,
+      signal: string | null
+    ) => void
   ): () => void {
     this.exitCallbacks.add(callback);
     return () => {

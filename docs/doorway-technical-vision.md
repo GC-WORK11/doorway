@@ -1,10 +1,12 @@
 # DOORWAY
+
 ## Technical Vision Document
+
 ### Version 1.0 — Internal Specification
 
 ---
 
-> *"One thread from idea to production."*
+> _"One thread from idea to production."_
 
 ---
 
@@ -103,6 +105,7 @@ The substrate layer handles OS differences transparently. On Unix (macOS, Linux)
 Do not write your own PTY abstraction. The edge cases (ConPTY scroll buffer behavior, Unix signal propagation, terminal resize events) will consume months.
 
 The substrate provides:
+
 - Spawn a process with a terminal attached
 - Read bytes from the terminal's output
 - Write bytes to the terminal's input
@@ -117,11 +120,13 @@ The substrate provides:
 The VT100 parser converts the raw byte stream from Layer 0 into structured terminal events. It understands every ANSI escape sequence and converts them into meaningful events rather than raw bytes.
 
 Input (raw bytes):
+
 ```
 \x1b[1;36mClaude\x1b[0m: Here is the fix for your auth bug:\n\x1b[32m+\x1b[0m const token = jwt.verify(...)
 ```
 
 Output (structured events):
+
 ```
 TextEvent { content: "Claude", style: { color: Cyan, bold: true } }
 TextEvent { content: ": Here is the fix for your auth bug:", style: {} }
@@ -307,14 +312,14 @@ This mechanism is what makes Doorway feel like you're "directly talking to Claud
 
 ## 2.4 Cross-OS Compatibility Matrix
 
-| Capability | Linux | macOS | Windows |
-|---|---|---|---|
-| PTY substrate | openpty() | openpty() | ConPTY (Win10+) |
-| Process state detection | /proc filesystem | proc_pidinfo() | NtQueryInformationThread |
-| Stdin blocking detection | /proc/PID/wchan | kqueue wait event | NtQueryInformationThread |
-| Signal sending | kill(PID, SIGTERM) | kill(PID, SIGTERM) | TerminateProcess() |
-| Async I/O | epoll | kqueue | IOCP |
-| PTY library | portable-pty / node-pty | portable-pty / node-pty | portable-pty / node-pty |
+| Capability               | Linux                   | macOS                   | Windows                  |
+| ------------------------ | ----------------------- | ----------------------- | ------------------------ |
+| PTY substrate            | openpty()               | openpty()               | ConPTY (Win10+)          |
+| Process state detection  | /proc filesystem        | proc_pidinfo()          | NtQueryInformationThread |
+| Stdin blocking detection | /proc/PID/wchan         | kqueue wait event       | NtQueryInformationThread |
+| Signal sending           | kill(PID, SIGTERM)      | kill(PID, SIGTERM)      | TerminateProcess()       |
+| Async I/O                | epoll                   | kqueue                  | IOCP                     |
+| PTY library              | portable-pty / node-pty | portable-pty / node-pty | portable-pty / node-pty  |
 
 Windows is the hardest target. ConPTY scrollback behavior differs from Unix PTY. The most important limitation: ConPTY does not support all VT sequences that Unix terminals do. The VT100 parser (Layer 1) must handle a ConPTY-compatible subset on Windows.
 
@@ -389,6 +394,7 @@ Over time, as Doorway observes which agent completes which task types faster and
 "I'm going out, set yourself up on auto-compact mode, minimize questions, finish the auth refactor."
 
 Brain parses this instruction and configures:
+
 - verbosity: Terse
 - confirmation_threshold: Auto (no questions unless absolutely necessary)
 - error_handling: SilentRetry (retry failures up to 3 times before surfacing)
@@ -422,6 +428,7 @@ Brain decomposes the goal into tasks, delegates to agents, monitors progress, ha
 If you run Claude in one terminal and Codex in another, you have two disconnected streams of output. No shared context. No coordination. If Claude builds the backend and Codex builds the frontend and they make incompatible decisions, nobody catches it until integration.
 
 The unified thread solves this by:
+
 1. Merging all agent output into one coherent narrative
 2. Sharing context between agents before tasks are delegated
 3. Detecting and resolving conflicts between agent decisions
@@ -484,6 +491,7 @@ When both agents modify overlapping parts of the codebase, Brain detects the con
 - Agent A made an architectural decision that contradicts Agent B's assumption → surfaced to user
 
 Conflict resolution options:
+
 - **User resolves:** Both versions shown, user picks or merges
 - **Brain arbitrates:** Based on which agent was assigned authority over that domain
 - **Re-delegation:** Brain asks the relevant agent to revise in light of the conflict
@@ -560,6 +568,7 @@ One of the most advanced capabilities: Doorway can modify the configuration of r
 Claude CLI supports configuration via `~/.claude/settings.json` and via `/` commands within a session. Codex CLI similarly has configuration paths.
 
 Doorway's configuration manager:
+
 - Reads current CLI configuration on startup
 - Maintains a shadow configuration that can be modified at runtime
 - Injects configuration changes via terminal commands (e.g., `/model claude-opus-4` to switch models within a Claude session)
@@ -575,7 +584,7 @@ This is what enables the self-adaptation in Pillar 2 — adapting the actual CLI
 
 Codex Desktop's 300+ plugins are not a gimmick — they are the reason developers use it for tasks far beyond coding. Email management, calendar scheduling, browser control, GitHub PR review, mathematical computation, document generation. The plugin ecosystem transforms a coding tool into a general developer assistant.
 
-Doorway needs this. But building 300 plugins is not the goal for V1. Building the *infrastructure* that makes plugins easy to create, install, and run is the goal.
+Doorway needs this. But building 300 plugins is not the goal for V1. Building the _infrastructure_ that makes plugins easy to create, install, and run is the goal.
 
 ## 6.2 Plugin Architecture
 
@@ -601,6 +610,7 @@ PluginManifest {
 ```
 
 Plugins are activated by:
+
 - **Slash command:** `/github check-pr 42`
 - **Agent request:** Agent's output includes a structured tool call that matches a plugin
 - **Automation trigger:** Scheduled or event-based (see Pillar 7)
@@ -609,12 +619,14 @@ Plugins are activated by:
 ## 6.3 Plugin Runtime & Sandboxing
 
 Plugins run in a sandboxed environment. They cannot:
+
 - Access files outside the project directory (without explicit permission)
 - Make network requests to domains not in their manifest's allowlist
 - Modify terminal sessions directly (must go through Brain's API)
 - Access other plugins' data
 
 **Sandboxing mechanism:**
+
 - **Node.js plugins:** `vm2` sandbox (restricted module access, no `require('fs')` without permission)
 - **WebAssembly plugins:** WASI-based sandboxing (strongest isolation)
 - **Shell script plugins:** Restricted shell (`rbash`) with environment controls
@@ -624,6 +636,7 @@ Plugins run in a sandboxed environment. They cannot:
 Plugins that connect to external services (GitHub, Gmail, Notion, Jira, etc.) need OAuth. Doorway provides a reusable OAuth infrastructure:
 
 **Flow:**
+
 1. Plugin declares OAuth requirements in manifest: `{ provider: "github", scopes: ["repo", "pull_requests"] }`
 2. User runs `/connect github` or clicks "Connect" on plugin
 3. Doorway opens system browser to provider's OAuth page
@@ -634,6 +647,7 @@ Plugins that connect to external services (GitHub, Gmail, Notion, Jira, etc.) ne
 8. Plugin receives tokens via Doorway's credential API
 
 **Token storage:**
+
 - macOS: Keychain Services
 - Linux: libsecret / GNOME Keyring
 - Windows: Windows Credential Manager
@@ -644,13 +658,13 @@ Tokens never leave the user's machine. Doorway does not see or store OAuth token
 
 These 5 plugins ship with Doorway V1, built to production quality:
 
-| Plugin | What It Does |
-|---|---|
-| GitHub | PR creation, review, branch management, issue linking |
+| Plugin      | What It Does                                                   |
+| ----------- | -------------------------------------------------------------- |
+| GitHub      | PR creation, review, branch management, issue linking          |
 | Browser Use | Headless browser control (Playwright) for research and testing |
-| File System | Smart file operations, search, directory analysis |
-| Terminal | Direct shell command execution with output capture |
-| Docs | Auto-generate README, changelog, API docs from codebase |
+| File System | Smart file operations, search, directory analysis              |
+| Terminal    | Direct shell command execution with output capture             |
+| Docs        | Auto-generate README, changelog, API docs from codebase        |
 
 These are not wrappers — they are deep integrations built specifically for agent use.
 
@@ -680,52 +694,52 @@ CommandDefinition {
 
 **Model & Session:**
 
-| Command | Action |
-|---|---|
+| Command         | Action                                  |
+| --------------- | --------------------------------------- |
 | `/model [name]` | Switch active model for current session |
-| `/agent [name]` | Switch active CLI agent |
-| `/new` | Start new thread |
-| `/thread [id]` | Switch to existing thread |
-| `/compact` | Compact current session context |
-| `/clear` | Clear current terminal session |
-| `/reset` | Full session reset |
+| `/agent [name]` | Switch active CLI agent                 |
+| `/new`          | Start new thread                        |
+| `/thread [id]`  | Switch to existing thread               |
+| `/compact`      | Compact current session context         |
+| `/clear`        | Clear current terminal session          |
+| `/reset`        | Full session reset                      |
 
 **Context:**
 
-| Command | Action |
-|---|---|
-| `/add [file/dir]` | Add file or directory to active context |
-| `/drop [file]` | Remove from context |
-| `/context` | Show current context contents |
-| `/snapshot` | Save current codebase state as reference point |
-| `/diff [snapshot]` | Show changes since snapshot |
+| Command            | Action                                         |
+| ------------------ | ---------------------------------------------- |
+| `/add [file/dir]`  | Add file or directory to active context        |
+| `/drop [file]`     | Remove from context                            |
+| `/context`         | Show current context contents                  |
+| `/snapshot`        | Save current codebase state as reference point |
+| `/diff [snapshot]` | Show changes since snapshot                    |
 
 **Goals & Automation:**
 
-| Command | Action |
-|---|---|
-| `/goal [description]` | Set active goal for goal loop mode |
-| `/plan` | Generate execution plan for current goal |
-| `/loop` | Start goal loop (autonomous execution) |
-| `/pause` | Pause goal loop, surface current state |
-| `/schedule [cron] [prompt]` | Schedule automated task |
+| Command                     | Action                                   |
+| --------------------------- | ---------------------------------------- |
+| `/goal [description]`       | Set active goal for goal loop mode       |
+| `/plan`                     | Generate execution plan for current goal |
+| `/loop`                     | Start goal loop (autonomous execution)   |
+| `/pause`                    | Pause goal loop, surface current state   |
+| `/schedule [cron] [prompt]` | Schedule automated task                  |
 
 **Intelligence:**
 
-| Command | Action |
-|---|---|
-| `/blame [file:line]` | Show agent blame for a specific line |
-| `/why` | Explain why the last change was made |
-| `/archaeology [query]` | Search historical prompt/outcome database |
-| `/route [task]` | Show which agent Brain would route a task to |
+| Command                | Action                                       |
+| ---------------------- | -------------------------------------------- |
+| `/blame [file:line]`   | Show agent blame for a specific line         |
+| `/why`                 | Explain why the last change was made         |
+| `/archaeology [query]` | Search historical prompt/outcome database    |
+| `/route [task]`        | Show which agent Brain would route a task to |
 
 **Plugins:**
 
-| Command | Action |
-|---|---|
-| `/connect [service]` | Connect OAuth service |
-| `/plugins` | Show installed plugins |
-| `/install [plugin]` | Install plugin from registry |
+| Command              | Action                       |
+| -------------------- | ---------------------------- |
+| `/connect [service]` | Connect OAuth service        |
+| `/plugins`           | Show installed plugins       |
+| `/install [plugin]`  | Install plugin from registry |
 
 ## 7.3 Smart Context Commands
 
@@ -771,7 +785,7 @@ Automation {
 AutomationTrigger {
   // Schedule-based
   cron: Option<CronExpression>,
-  // Event-based  
+  // Event-based
   on_git_push: Option<BranchPattern>,
   on_pr_opened: Option<RepoPattern>,
   on_test_failure: bool,
@@ -792,6 +806,7 @@ WorkflowStep {
 ## 8.3 Example Automations
 
 **Morning PR Review (runs at 9am):**
+
 ```
 Trigger: Cron "0 9 * * 1-5"
 Step 1: GitHub plugin → fetch open PRs
@@ -802,6 +817,7 @@ Output: Slack notification with summary
 ```
 
 **Test Failure Auto-Debug:**
+
 ```
 Trigger: on_test_failure
 Step 1: Terminal plugin → capture failing test output and stack trace
@@ -813,6 +829,7 @@ Output: Notification with result
 ```
 
 **Weekly Architecture Review:**
+
 ```
 Trigger: Cron "0 18 * * 5" (Friday 6pm)
 Step 1: File System plugin → scan codebase for complexity metrics
@@ -827,6 +844,7 @@ Output: Save to /docs/architecture-health/ with date
 Automations run as isolated Doorway sessions — they don't interfere with the user's active session. They have their own terminal sessions, their own thread (visible in the Automations panel), and their own context.
 
 When an automation completes, the user sees:
+
 - Notification (configurable: push, email, Slack)
 - Automation thread link — full record of everything the automation did
 - Output artifacts — any files generated, PRs opened, reports created
@@ -848,6 +866,7 @@ WorktreeManager {
 ```
 
 When multiple agents are working in parallel:
+
 - Agent A works in `worktrees/feature-auth`
 - Agent B works in `worktrees/feature-payments`
 - Neither touches the other's working tree
@@ -860,6 +879,7 @@ This eliminates the "merge conflict from parallel agents" problem entirely.
 Every thread is persisted to a local SQLite database. This is not optional — it is always on.
 
 Schema:
+
 ```sql
 CREATE TABLE threads (
   id TEXT PRIMARY KEY,
@@ -963,14 +983,14 @@ Custom providers: Users can define their own provider config for any interactive
 
 Connectors are lightweight integrations that pull external data into Doorway context:
 
-| Connector | What It Provides |
-|---|---|
-| GitHub | PR status, issues, code review comments |
-| Jira/Linear | Ticket context, sprint status |
-| Sentry | Recent errors and stack traces |
-| Datadog | Metrics, alerts, log queries |
-| Notion | Documentation context |
-| Slack | Relevant thread context |
+| Connector   | What It Provides                        |
+| ----------- | --------------------------------------- |
+| GitHub      | PR status, issues, code review comments |
+| Jira/Linear | Ticket context, sprint status           |
+| Sentry      | Recent errors and stack traces          |
+| Datadog     | Metrics, alerts, log queries            |
+| Notion      | Documentation context                   |
+| Slack       | Relevant thread context                 |
 
 Connectors are read-only by default. Write operations go through plugins (Pillar 5).
 
@@ -1021,6 +1041,7 @@ This converts "why did this break" from a multi-hour investigation into a 30-sec
 Developer A works until midnight on a feature. Delegates remaining tasks to agents. Goes to sleep. Doorway runs autonomously.
 
 Developer B (different timezone) opens Doorway at 9am. Sees the thread with all progress. Agent sessions may still be running. Developer B can:
+
 - Read the full thread history
 - Continue issuing instructions
 - Pick up where Developer A left off
@@ -1074,6 +1095,7 @@ This is async agent-to-human routing across a team. No tool does this today.
 ## 11.1 Agent Blame Tracking
 
 Every code change made by an agent in a Doorway session is tagged with:
+
 - Which agent made it (Claude, Codex, etc.)
 - Which developer session it came from
 - Which thread it was part of
@@ -1082,7 +1104,7 @@ Every code change made by an agent in a Doorway session is tagged with:
 
 This data is stored in a local SQLite database alongside the thread persistence layer.
 
-The `/blame` command surfaces this: `/blame src/auth/token.ts:42` shows not just git blame but *agent blame* — "this line was written by Claude in thread 'auth-refactor' on Tuesday, here was the context."
+The `/blame` command surfaces this: `/blame src/auth/token.ts:42` shows not just git blame but _agent blame_ — "this line was written by Claude in thread 'auth-refactor' on Tuesday, here was the context."
 
 Over time, the agent blame database reveals patterns: which agents write code that gets changed again quickly (low quality signal), which agents write code that stays untouched (high quality signal). This feeds directly into the routing intelligence.
 
@@ -1119,12 +1141,14 @@ Manual override is always available. The routing intelligence is a default behav
 After agents complete work, Doorway generates a human-readable narrative of what changed and why:
 
 Not:
+
 ```diff
 - const token = req.headers.authorization
 + const token = req.headers.authorization?.split(' ')[1]
 ```
 
 But:
+
 > "Claude modified the token extraction in `src/auth/middleware.ts` line 34. The original code would fail if the Authorization header was present but malformed (e.g., missing the 'Bearer' prefix). The fix adds optional chaining and splits on the space character to extract only the token value. This was triggered by the failing test `auth.test.ts:TokenExtraction` which sent a malformed header."
 
 This narrative becomes part of the Living PR, the git commit message, and the agent blame record.
@@ -1136,6 +1160,7 @@ The most advanced team feature — two developers, one Doorway thread, real time
 Developer A and Developer B both have Doorway open. A shares a thread with B (via a local network link or a relay server for remote teams). Both see the same thread state. Both can issue instructions. Both can accept/reject agent outputs.
 
 This is fundamentally different from screen sharing because:
+
 - Both developers have their own cursor and input
 - Both can interact with the thread simultaneously
 - The thread handles concurrent instructions with merge semantics
@@ -1206,12 +1231,14 @@ For remote teams, the relay server handles only event synchronization (small JSO
 ## 13.1 Core Runtime
 
 **Electron** for the application shell. Not because it's the best performance choice but because:
+
 - Node.js process side handles IPC, plugin system, automation runtime
 - Chromium renderer handles the UI
 - Native OS integration (system keychain, URL scheme handling, notifications)
 - Single codebase for Mac/Windows/Linux
 
 **Rust for the terminal harness.** The four-layer terminal stack runs as a Rust binary that the Electron app spawns as a sidecar process and communicates with over IPC (Unix domain sockets on Mac/Linux, named pipes on Windows). Rust because:
+
 - PTY and process control require low-level OS APIs — Rust handles this safely
 - Performance matters here — processing terminal output at low latency
 - `portable-pty` and `vte` crates exist and are production-quality
@@ -1220,6 +1247,7 @@ For remote teams, the relay server handles only event synchronization (small JSO
 ## 13.2 Key Dependencies
 
 **Terminal Layer (Rust sidecar):**
+
 - `portable-pty` — cross-platform PTY
 - `vte` — VT100/VT220 parser
 - `tokio` — async runtime
@@ -1227,6 +1255,7 @@ For remote teams, the relay server handles only event synchronization (small JSO
 - `rusqlite` — thread and session persistence
 
 **Brain + Plugin Runtime (Node.js in Electron main):**
+
 - `ipc-main` / `ipc-renderer` — Electron IPC
 - `better-sqlite3` — synchronous SQLite for fast queries
 - `node-schedule` — cron-style automation scheduling
@@ -1235,6 +1264,7 @@ For remote teams, the relay server handles only event synchronization (small JSO
 - `playwright` — browser use plugin
 
 **UI (Renderer):**
+
 - React 19
 - Tailwind CSS (utility layer only)
 - Custom Doorway Design System (see design doc)
@@ -1250,7 +1280,7 @@ Communication is line-delimited JSON over a Unix domain socket / named pipe:
 // Rust sidecar → Node Brain (event)
 {"type":"terminal_event","session_id":"cl-001","event_type":"output_chunk","content":"Here is the fix...","timestamp":1716537600000}
 
-// Node Brain → Rust sidecar (command)  
+// Node Brain → Rust sidecar (command)
 {"type":"terminal_command","session_id":"cl-001","command":"inject_input","data":"yes, proceed with option 2\n"}
 
 // Node Brain → Rust sidecar (spawn command)
@@ -1262,11 +1292,13 @@ This protocol is versioned. Breaking changes require a version bump and migratio
 ## 13.4 Data Storage
 
 All data is local. Nothing goes to Doorway servers except:
+
 - Telemetry (opt-in, anonymized, no code content)
 - Plugin registry API (package metadata only, no user data)
 - Team relay for collaborative sessions (event sync only, no code/credentials)
 
 Local storage paths:
+
 - `~/.doorway/db/` — SQLite databases (threads, sessions, archaeology, routing stats)
 - `~/.doorway/plugins/` — installed plugin packages
 - `~/.doorway/config/` — user configuration
@@ -1275,11 +1307,11 @@ Local storage paths:
 
 ---
 
-*End of Document*
+_End of Document_
 
 ---
 
 **Doorway Technical Vision v1.0**
-*Classification: Internal — Litchi Studio*
-*Total pillars: 9 core + 3 innovation layers*
-*Next: Frontend Design System (separate document)*
+_Classification: Internal — Litchi Studio_
+_Total pillars: 9 core + 3 innovation layers_
+_Next: Frontend Design System (separate document)_

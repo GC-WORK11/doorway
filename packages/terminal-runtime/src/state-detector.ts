@@ -32,12 +32,20 @@ export class TerminalStateDetector {
 
     if (input.isStderr || hasFailurePattern(normalized)) {
       signals.push(input.isStderr ? 'stderr_output' : 'failure_pattern');
-      return this.transition('failed', provider, 0.85, 'Terminal output matched a failure signal.', signals);
+      return this.transition(
+        'failed',
+        provider,
+        0.85,
+        'Terminal output matched a failure signal.',
+        signals
+      );
     }
 
     if (hasInputPrompt(provider, lastLine, normalized)) {
       signals.push('prompt_pattern');
-      if (input.controlEvents.some((event) => event.type === 'csi' && event.sequence.includes('?25h'))) {
+      if (
+        input.controlEvents.some((event) => event.type === 'csi' && event.sequence.includes('?25h'))
+      ) {
         signals.push('cursor_visible');
       }
       const hasQuestion = hasQuestionPattern(normalized);
@@ -56,16 +64,32 @@ export class TerminalStateDetector {
 
     if (hasThinkingPattern(provider, currentText, input.controlEvents)) {
       signals.push('thinking_indicator');
-      if (input.controlEvents.some((event) => event.type === 'erase_line' || event.type === 'carriage_return')) {
+      if (
+        input.controlEvents.some(
+          (event) => event.type === 'erase_line' || event.type === 'carriage_return'
+        )
+      ) {
         signals.push('progress_overwrite');
       }
-      return this.transition('thinking', provider, confidence(signals.length, 0.5), 'Terminal is showing processing indicators.', signals);
+      return this.transition(
+        'thinking',
+        provider,
+        confidence(signals.length, 0.5),
+        'Terminal is showing processing indicators.',
+        signals
+      );
     }
 
     if (input.text.trim().length > 0) {
       this.sawOutput = true;
       signals.push('printable_output');
-      return this.transition('outputting', provider, 0.55, 'Terminal emitted printable output.', signals);
+      return this.transition(
+        'outputting',
+        provider,
+        0.55,
+        'Terminal emitted printable output.',
+        signals
+      );
     }
 
     return {
@@ -87,16 +111,16 @@ export class TerminalStateDetector {
       ...this.lastDetection,
       confidence: Math.min(0.98, this.lastDetection.confidence + 0.12),
       confirmed: true,
-      confirmationSignals: [
-        ...(this.lastDetection.confirmationSignals ?? []),
-        confirmationSignal,
-      ],
+      confirmationSignals: [...(this.lastDetection.confirmationSignals ?? []), confirmationSignal],
     };
     this.lastDetection = detection;
     return detection;
   }
 
-  markStuck(input: { readonly silenceMs: number; readonly reason: string }): TerminalStateDetection {
+  markStuck(input: {
+    readonly silenceMs: number;
+    readonly reason: string;
+  }): TerminalStateDetection {
     const provider = this.lastDetection?.provider ?? this.providerHint ?? 'generic';
     return this.transition('stuck', provider, 0.88, input.reason, [
       'stale_state',
@@ -105,7 +129,10 @@ export class TerminalStateDetector {
     ]);
   }
 
-  markRecoveryEscalated(input: { readonly silenceMs: number; readonly reason: string }): TerminalStateDetection {
+  markRecoveryEscalated(input: {
+    readonly silenceMs: number;
+    readonly reason: string;
+  }): TerminalStateDetection {
     const provider = this.lastDetection?.provider ?? this.providerHint ?? 'generic';
     return this.transition('stuck', provider, 0.94, input.reason, [
       'stale_after_newline_recovery',
@@ -157,7 +184,11 @@ function canConfirmWithSilence(state: TerminalSemanticState): boolean {
   return state === 'awaiting_input' || state === 'complete';
 }
 
-function hasInputPrompt(provider: TerminalProvider, lastLine: string, normalizedBuffer: string): boolean {
+function hasInputPrompt(
+  provider: TerminalProvider,
+  lastLine: string,
+  normalizedBuffer: string
+): boolean {
   const trimmed = lastLine.trim();
   if (!trimmed) return false;
   if (provider === 'claude' && trimmed === '>') return true;
@@ -181,9 +212,7 @@ function hasThinkingPattern(
   if (provider === 'claude' && /⠋|⠙|⠹|⠸|⠼|⠴|⠦|⠧|⠇|⠏/.test(currentText)) {
     return true;
   }
-  return controlEvents.some(
-    (event) => event.type === 'csi' && event.sequence.includes('?25l')
-  );
+  return controlEvents.some((event) => event.type === 'csi' && event.sequence.includes('?25l'));
 }
 
 function hasQuestionPattern(normalizedBuffer: string): boolean {

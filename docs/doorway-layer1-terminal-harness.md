@@ -1,10 +1,12 @@
 # DOORWAY — LAYER 1
+
 ## Terminal Harness: Complete Technical Specification
+
 ### The PTY Engine, Read Pipeline, Process Control & Multi-Session Orchestration
 
 ---
 
-> *This document covers everything from the OS kernel interface down to the byte — and everything from that byte up to a clean structured event. No other layer touches this. No other layer needs to.*
+> _This document covers everything from the OS kernel interface down to the byte — and everything from that byte up to a clean structured event. No other layer touches this. No other layer needs to._
 
 ---
 
@@ -88,7 +90,7 @@ Key settings Doorway needs to manage:
 ```c
 struct termios {
     tcflag_t c_iflag;   // input modes
-    tcflag_t c_oflag;   // output modes  
+    tcflag_t c_oflag;   // output modes
     tcflag_t c_cflag;   // control modes
     tcflag_t c_lflag;   // local modes
     cc_t c_cc[NCCS];    // control characters
@@ -146,6 +148,7 @@ Connect the CLI directly to the user's real terminal. No interception.
 ## 2.3 Option C — PTY (Doorway's approach)
 
 **What works:**
+
 - `isatty()` returns true on the slave side → CLI runs in full interactive mode
 - You read everything from the master → full programmatic capture
 - You write to the master → full programmatic input injection
@@ -154,6 +157,7 @@ Connect the CLI directly to the user's real terminal. No interception.
 - You intercept everything → can detect prompts, questions, errors
 
 **What you deal with:**
+
 - Raw VT100/ANSI escape sequences in the output → need parser (Layer 2)
 - Echo of injected input → need echo handling
 - Line discipline processing → need termios configuration
@@ -172,22 +176,22 @@ Spawning a CLI process in a PTY requires this exact sequence. Skip a step and so
 ```
 Step 1: Create PTY pair
   openpty(&master_fd, &slave_fd, nullptr, &termios_settings, &winsize)
-  
+
 Step 2: Fork
   pid = fork()
-  
+
 Step 3: Child process setup (runs in child)
   3a. Close master_fd (child doesn't need it)
   3b. Create new session: setsid()
   3c. Set slave as controlling terminal: ioctl(slave_fd, TIOCSCTTY, 0)
   3d. Dup slave to stdin/stdout/stderr:
       dup2(slave_fd, STDIN_FILENO)
-      dup2(slave_fd, STDOUT_FILENO)  
+      dup2(slave_fd, STDOUT_FILENO)
       dup2(slave_fd, STDERR_FILENO)
   3e. Close original slave_fd
   3f. Set environment variables (TERM, COLORTERM, etc.)
   3g. exec() the CLI binary
-  
+
 Step 4: Parent process setup (runs in parent/your app)
   4a. Close slave_fd (parent doesn't need it)
   4b. Configure termios on master_fd
@@ -237,7 +241,7 @@ fn find_binary(name: &str) -> Option<PathBuf> {
     if let Some(path) = config.binary_overrides.get(name) {
         if path.exists() { return Some(path.clone()); }
     }
-    
+
     // 2. Check common locations
     let candidates = [
         format!("/usr/local/bin/{}", name),
@@ -246,7 +250,7 @@ fn find_binary(name: &str) -> Option<PathBuf> {
         format!("{}/.npm-global/bin/{}", home_dir, name),  // npm global install
         format!("{}/bin/{}", cargo_home, name),            // cargo install
     ];
-    
+
     // 3. Search PATH
     which::which(name).ok()
 }
@@ -270,7 +274,7 @@ epoll::ctl(epoll_fd, EPOLL_CTL_ADD, master_fd, EPOLLIN | EPOLLHUP | EPOLLERR)?;
 loop {
     let mut events = [EpollEvent::empty(); 32];
     let n = epoll::wait(epoll_fd, -1, &mut events)?;  // blocks until event
-    
+
     for event in &events[..n] {
         if event.events().contains(EPOLLIN) {
             // bytes available — read them
@@ -329,15 +333,15 @@ Here is the complete taxonomy of what arrives in your read buffer:
 
 These are bytes 0x00–0x1F and 0x7F. Not escape sequences — single byte control codes.
 
-| Byte | Name | Meaning in output |
-|---|---|---|
-| `\x07` | BEL | Bell — terminal beeps or flashes |
-| `\x08` | BS | Backspace — move cursor left one |
-| `\x09` | HT | Horizontal tab |
-| `\x0A` | LF | Line feed (newline) |
-| `\x0D` | CR | Carriage return (move to start of line) |
-| `\x1B` | ESC | Escape — starts an escape sequence |
-| `\x7F` | DEL | Delete |
+| Byte   | Name | Meaning in output                       |
+| ------ | ---- | --------------------------------------- |
+| `\x07` | BEL  | Bell — terminal beeps or flashes        |
+| `\x08` | BS   | Backspace — move cursor left one        |
+| `\x09` | HT   | Horizontal tab                          |
+| `\x0A` | LF   | Line feed (newline)                     |
+| `\x0D` | CR   | Carriage return (move to start of line) |
+| `\x1B` | ESC  | Escape — starts an escape sequence      |
+| `\x7F` | DEL  | Delete                                  |
 
 **The CR+LF pair:** Terminals often output `\r\n` (CR+LF) instead of just `\n`. Your parser must handle both `\n` and `\r\n` as line terminators. Also handle lone `\r` (overwrite current line).
 
@@ -475,7 +479,7 @@ GROUND:
 
 ESCAPE:
   0x5B ([) → CSI_ENTRY
-  0x5D (]) → OSC_STRING  
+  0x5D (]) → OSC_STRING
   0x50 (P) → DCS_STRING
   0x63 (c) → emit FullResetEvent → GROUND
   0x37 (7) → emit SaveCursorEvent → GROUND
@@ -558,7 +562,7 @@ Above the screen model sits the clean text extractor. Given the current screen s
 ```rust
 pub fn extract_clean_text(model: &ScreenModel) -> String {
     let mut lines = Vec::new();
-    
+
     for row in &model.cells {
         let line: String = row.iter()
             .map(|cell| cell.character)
@@ -567,12 +571,12 @@ pub fn extract_clean_text(model: &ScreenModel) -> String {
             .to_string();
         lines.push(line);
     }
-    
+
     // Remove trailing empty lines
     while lines.last().map(|l: &String| l.is_empty()).unwrap_or(false) {
         lines.pop();
     }
-    
+
     lines.join("\n")
 }
 ```
@@ -687,25 +691,25 @@ Not all unexpected exits are the same. Doorway classifies crashes to decide reco
 pub enum CrashType {
     // Process exited cleanly with non-zero code
     NormalExit { code: i32, reason: DetectedReason },
-    
+
     // Process killed by signal
     SignalKill { signal: i32 },
-    
+
     // Process hung — alive but not making progress
     Hang { duration_no_output: Duration },
-    
+
     // PTY master closed unexpectedly (kernel issue)
     PtyError,
-    
+
     // Rate limit response from the CLI
     RateLimit { retry_after: Option<Duration> },
-    
+
     // Context window exceeded
     ContextOverflow,
-    
+
     // Authentication error
     AuthError,
-    
+
     // Unknown — generic crash
     Unknown { last_output: String },
 }
@@ -726,7 +730,7 @@ pub struct CrashPatterns {
 
 fn detect_crash_from_output(last_lines: &[String]) -> Option<CrashType> {
     let text = last_lines.join(" ").to_lowercase();
-    
+
     if PATTERNS.rate_limit.iter().any(|p| p.is_match(&text)) {
         return Some(CrashType::RateLimit { retry_after: extract_retry_after(&text) });
     }
@@ -742,7 +746,7 @@ A hung process is alive but doing nothing. Detecting this requires comparing exp
 pub struct HangDetector {
     last_output_time: Instant,
     current_state: ProcessState,
-    
+
     // State-specific timeouts
     thinking_timeout: Duration,       // 60s — if THINKING, no output for 60s = hang
     awaiting_timeout: Duration,       // 300s — waiting for response, 5 min = stuck
@@ -751,7 +755,7 @@ pub struct HangDetector {
 
 fn check_for_hang(&self) -> bool {
     let silence_duration = self.last_output_time.elapsed();
-    
+
     match self.current_state {
         ProcessState::Launching => silence_duration > self.launching_timeout,
         ProcessState::Running => silence_duration > self.thinking_timeout,
@@ -784,16 +788,16 @@ pub struct RecoveryContext {
 
 ## 9.2 Recovery Strategies by Crash Type
 
-| Crash Type | Strategy | Delay |
-|---|---|---|
-| RateLimit | Wait retry_after, then restart with same prompt | retry_after or 60s |
-| ContextOverflow | Compact context, restart with summary | immediate |
-| Hang | Hard kill, restart with resume prompt | 5s |
-| NormalExit (code 0) | Session completed normally, no recovery needed | — |
-| NormalExit (code 1) | Check output for error, may need user | immediate |
-| AuthError | Surface to user, do not auto-retry | — |
-| NetworkError | Retry with backoff (1s, 2s, 4s, 8s) | exponential |
-| Unknown | Retry once, then surface to user | 3s |
+| Crash Type          | Strategy                                        | Delay              |
+| ------------------- | ----------------------------------------------- | ------------------ |
+| RateLimit           | Wait retry_after, then restart with same prompt | retry_after or 60s |
+| ContextOverflow     | Compact context, restart with summary           | immediate          |
+| Hang                | Hard kill, restart with resume prompt           | 5s                 |
+| NormalExit (code 0) | Session completed normally, no recovery needed  | —                  |
+| NormalExit (code 1) | Check output for error, may need user           | immediate          |
+| AuthError           | Surface to user, do not auto-retry              | —                  |
+| NetworkError        | Retry with backoff (1s, 2s, 4s, 8s)             | exponential        |
+| Unknown             | Retry once, then surface to user                | 3s                 |
 
 ## 9.3 The Resume Prompt
 
@@ -837,7 +841,7 @@ Input injection is a `write()` syscall on the master file descriptor:
 fn inject_input(master_fd: RawFd, text: &str) -> Result<()> {
     let bytes = text.as_bytes();
     let mut written = 0;
-    
+
     while written < bytes.len() {
         match write(master_fd, &bytes[written..]) {
             Ok(n) => written += n,
@@ -965,15 +969,16 @@ For Doorway's multi-session model, all sessions share the same "terminal panel" 
 
 ## 12.1 Signals You Send to Child Processes
 
-| Signal | How to Send | When |
-|---|---|---|
-| SIGTERM | `kill(pid, SIGTERM)` | Graceful shutdown request |
-| SIGKILL | `kill(pid, SIGKILL)` | Force kill (unresponsive process) |
-| SIGINT | inject `\x03` to master | User pressed Ctrl+C (interactive) |
-| SIGWINCH | `ioctl(TIOCSWINSZ)` | Terminal resized (auto-sent by ioctl) |
-| SIGHUP | close master_fd | Terminal disconnected (process should exit) |
+| Signal   | How to Send             | When                                        |
+| -------- | ----------------------- | ------------------------------------------- |
+| SIGTERM  | `kill(pid, SIGTERM)`    | Graceful shutdown request                   |
+| SIGKILL  | `kill(pid, SIGKILL)`    | Force kill (unresponsive process)           |
+| SIGINT   | inject `\x03` to master | User pressed Ctrl+C (interactive)           |
+| SIGWINCH | `ioctl(TIOCSWINSZ)`     | Terminal resized (auto-sent by ioctl)       |
+| SIGHUP   | close master_fd         | Terminal disconnected (process should exit) |
 
 **Graceful shutdown sequence:**
+
 1. Send SIGTERM
 2. Wait 5 seconds
 3. If still alive, send SIGKILL
@@ -981,9 +986,9 @@ For Doorway's multi-session model, all sessions share the same "terminal panel" 
 
 ## 12.2 Signals You Handle in Your Own Process
 
-| Signal | Action |
-|---|---|
-| SIGCHLD | Child process state changed — call `waitpid()` to collect status |
+| Signal  | Action                                                                     |
+| ------- | -------------------------------------------------------------------------- |
+| SIGCHLD | Child process state changed — call `waitpid()` to collect status           |
 | SIGPIPE | Write to closed pipe/PTY — handle EPIPE in write() instead, ignore SIGPIPE |
 
 **Critical: Handle SIGPIPE.** If you write to a master_fd whose slave is closed, `write()` returns EPIPE. If you don't handle `SIGPIPE` (by setting `SIG_IGN` or a handler), the default action is to terminate your entire process. Set `signal(SIGPIPE, SIG_IGN)` on startup or handle `EPIPE` in every write call.
@@ -1024,14 +1029,14 @@ This is the standard pattern for handling many file descriptors efficiently. 100
 async fn session_loop(registry: Arc<Mutex<SessionRegistry>>) {
     let epoll_fd = registry.lock().epoll_fd;
     let mut events = [EpollEvent::empty(); 64];
-    
+
     loop {
         let n = epoll_wait(epoll_fd, &mut events, 100)?;  // 100ms timeout
-        
+
         for event in &events[..n] {
             let fd = event.data() as RawFd;
             let session_id = registry.lock().fd_to_session[&fd];
-            
+
             if event.events().contains(EPOLLIN) {
                 let bytes = read_available_bytes(fd);
                 process_session_output(session_id, bytes);
@@ -1040,7 +1045,7 @@ async fn session_loop(registry: Arc<Mutex<SessionRegistry>>) {
                 handle_session_exit(session_id);
             }
         }
-        
+
         // Periodic health checks (not every loop iteration — throttled)
         health_check_all_sessions(&registry);
     }
@@ -1076,6 +1081,7 @@ pub struct OutputLine {
 ```
 
 The ring buffer serves:
+
 - Crash recovery (last N lines before crash)
 - State detection (scan recent output for question patterns)
 - Session archaeology (searchable history)
@@ -1129,7 +1135,7 @@ The spinner is implemented as `\r` + new character + same text. The parser must 
 
 When Claude begins responding:
 
-```
+````
 \x1b[2K\r                      ← clear the "Thinking..." line
 \n                              ← blank line before response
 \x1b[0m                        ← reset attributes
@@ -1142,7 +1148,7 @@ Here is the fix for your issue:\n
 The key change is on line 3...\n
 \n
 \x1b[1;32m>\x1b[0m \x1b[?25h   ← back to prompt after completion
-```
+````
 
 **The return-to-prompt is the COMPLETE signal.** When the green `> ` prompt reappears after output, the response is done.
 
@@ -1211,19 +1217,19 @@ State detection uses a pattern library maintained per provider. These patterns a
 pub struct ProviderPatterns {
     // Patterns that indicate AWAITING_INPUT
     pub input_prompts: Vec<Pattern>,
-    
+
     // Patterns that indicate THINKING (processing)
     pub thinking_indicators: Vec<Pattern>,
-    
+
     // Patterns that indicate output started
     pub output_start: Vec<Pattern>,
-    
+
     // Patterns that indicate output complete (return to prompt)
     pub output_complete: Vec<Pattern>,
-    
+
     // Patterns that indicate a question being asked
     pub question_patterns: Vec<Pattern>,
-    
+
     // Error patterns
     pub error_patterns: Vec<ErrorPattern>,
 }
@@ -1241,17 +1247,20 @@ pub struct Pattern {
 No single signal is 100% reliable. State transitions are confirmed when multiple signals agree:
 
 **AWAITING_INPUT confirmation (requires 3 of 4):**
+
 1. Prompt pattern matched in last line of output
 2. Process stdin is blocked (OS-level check)
 3. No new bytes for 500ms
 4. Cursor is at the end of the prompt line
 
 **THINKING confirmation (requires 2 of 3):**
+
 1. Thinking indicator pattern matched
 2. Process CPU active (not sleeping on stdin)
 3. Bytes arriving in stream
 
 **COMPLETE confirmation (requires 2 of 3):**
+
 1. Output complete / return to prompt pattern matched
 2. Process stdin blocked again
 3. 1000ms silence after last output byte
@@ -1264,11 +1273,11 @@ No single signal is 100% reliable. State transitions are confirmed when multiple
 
 Identical `openpty()` / `forkpty()` API. Differences:
 
-| | Linux | macOS |
-|---|---|---|
-| PTY device | `/dev/pts/N` | `/dev/ttysN` |
-| Process state | `/proc/PID/status` | `proc_pidinfo()` |
-| Async I/O | `epoll` | `kqueue` |
+|                 | Linux                   | macOS              |
+| --------------- | ----------------------- | ------------------ |
+| PTY device      | `/dev/pts/N`            | `/dev/ttysN`       |
+| Process state   | `/proc/PID/status`      | `proc_pidinfo()`   |
+| Async I/O       | `epoll`                 | `kqueue`           |
 | PTY buffer size | 4096 bytes (adjustable) | 1024 bytes (fixed) |
 
 **macOS PTY buffer is smaller.** More frequent partial reads. The parser's partial sequence handling is more important on macOS.
@@ -1282,7 +1291,7 @@ Windows ConPTY was introduced in Windows 10 1809. It is not compatible with Unix
 CreatePseudoConsole(
     size,          // COORD with width and height
     hInput,        // HANDLE for input pipe
-    hOutput,       // HANDLE for output pipe  
+    hOutput,       // HANDLE for output pipe
     0,             // flags
     &hPCon         // returns HPCON
 );
@@ -1292,14 +1301,14 @@ Instead of a single file descriptor, ConPTY gives you two pipes — one for inpu
 
 **Key differences:**
 
-| | Unix PTY | Windows ConPTY |
-|---|---|---|
-| API | openpty() + fork() | CreatePseudoConsole() + CreateProcess() |
-| I/O model | single fd (bidirectional) | two separate HANDLEs (input + output) |
-| Async I/O | epoll / kqueue | IOCP (Completion Ports) |
-| Signal sending | kill(pid, signal) | TerminateProcess() / GenerateConsoleCtrlEvent() |
-| VT sequence support | Full VT220 | Subset — some sequences not supported |
-| PTY buffer | 4096+ bytes | 8192 bytes default |
+|                     | Unix PTY                  | Windows ConPTY                                  |
+| ------------------- | ------------------------- | ----------------------------------------------- |
+| API                 | openpty() + fork()        | CreatePseudoConsole() + CreateProcess()         |
+| I/O model           | single fd (bidirectional) | two separate HANDLEs (input + output)           |
+| Async I/O           | epoll / kqueue            | IOCP (Completion Ports)                         |
+| Signal sending      | kill(pid, signal)         | TerminateProcess() / GenerateConsoleCtrlEvent() |
+| VT sequence support | Full VT220                | Subset — some sequences not supported           |
+| PTY buffer          | 4096+ bytes               | 8192 bytes default                              |
 
 **The `portable-pty` crate abstracts all of this** — on Unix it uses `openpty()`, on Windows it uses ConPTY. This is why `portable-pty` is the correct choice rather than writing your own abstraction.
 
@@ -1333,6 +1342,7 @@ The terminal harness runs as a separate Rust process (the sidecar), not as nativ
 ## 19.2 The IPC Channel
 
 Sidecar ↔ Electron main process communication via:
+
 - **Unix:** Unix domain socket at `~/.doorway/sidecar.sock`
 - **Windows:** Named pipe at `\\.\pipe\doorway-sidecar`
 
@@ -1493,10 +1503,10 @@ Use this to track Layer 1 implementation completeness.
 
 ---
 
-*End of Document*
+_End of Document_
 
 ---
 
 **Doorway Layer 1 — Terminal Harness Technical Specification**
-*Classification: Internal — Litchi Studio*
-*This document covers the complete PTY substrate through the clean event output. Implementation begins here.*
+_Classification: Internal — Litchi Studio_
+_This document covers the complete PTY substrate through the clean event output. Implementation begins here._

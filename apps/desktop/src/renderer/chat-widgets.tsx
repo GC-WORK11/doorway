@@ -21,9 +21,7 @@ function stripAnsi(text: string): string {
   return text.replace(ANSI_REGEX, '');
 }
 
-import {
-  LiveAgentEvent,
-} from './App';
+import { LiveAgentEvent } from './App';
 import {
   latestLaunchOptionsFromEvents,
   orchestrationLanesFromEvents,
@@ -75,11 +73,14 @@ export function SessionActivityCapsule({
       <div className="message-meta">Doorway</div>
       <p>Current session evidence is attached to this thread.</p>
       <div className="orchestration-capsule">
-        <div className="orchestration-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div
+          className="orchestration-header"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
           <span>Doorway session activity</span>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={() => setActiveSurface?.('terminal')}
               style={{
                 background: 'rgba(0,0,0,0.05)',
@@ -92,11 +93,19 @@ export function SessionActivityCapsule({
                 color: '#111',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '4px'
+                gap: '4px',
               }}
             >
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+              <svg
+                width="10"
+                height="10"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
               </svg>
               Open CLI
             </button>
@@ -414,7 +423,8 @@ export function ActiveWorktreeCapsule({
       return { label: 'quiet', tone: 'done' };
     }
     if (latest.exitCode === 0) return { label: 'exited clean', tone: 'done' };
-    if (typeof latest.exitCode === 'number') return { label: `exited ${latest.exitCode}`, tone: 'failed' };
+    if (typeof latest.exitCode === 'number')
+      return { label: `exited ${latest.exitCode}`, tone: 'failed' };
     return { label: 'no longer running', tone: 'lost' };
   };
 
@@ -504,33 +514,36 @@ export function ActiveWorktreeCapsule({
                   return (
                     <>
                       {state ? (
-                        <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>{state.label}</span>
+                        <span className={`worktree-lane-state worktree-lane-state--${state.tone}`}>
+                          {state.label}
+                        </span>
                       ) : null}
-                      {runLaneTests && terminalSessions.some(
-                        (session: { workingDirectory?: string; status?: string }) =>
-                          session.status === 'running' &&
-                          typeof session.workingDirectory === 'string' &&
-                          canonPath(session.workingDirectory) === canonPath(worktree.path)
-                      ) && (
-                        <span
-                          className="worktree-lane-runtests"
-                          role="button"
-                          tabIndex={0}
-                          title="Type npm test into this lane's shell"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void runLaneTests(worktree.path).catch(() => undefined);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
+                      {runLaneTests &&
+                        terminalSessions.some(
+                          (session: { workingDirectory?: string; status?: string }) =>
+                            session.status === 'running' &&
+                            typeof session.workingDirectory === 'string' &&
+                            canonPath(session.workingDirectory) === canonPath(worktree.path)
+                        ) && (
+                          <span
+                            className="worktree-lane-runtests"
+                            role="button"
+                            tabIndex={0}
+                            title="Type npm test into this lane's shell"
+                            onClick={(event) => {
                               event.stopPropagation();
                               void runLaneTests(worktree.path).catch(() => undefined);
-                            }
-                          }}
-                        >
-                          run tests
-                        </span>
-                      )}
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.stopPropagation();
+                                void runLaneTests(worktree.path).catch(() => undefined);
+                              }
+                            }}
+                          >
+                            run tests
+                          </span>
+                        )}
                     </>
                   );
                 })()}
@@ -548,11 +561,14 @@ export function ActiveWorktreeCapsule({
             tabIndex={0}
             onClick={() => setExpandQuietLanes((value) => !value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') setExpandQuietLanes((value) => !value);
+              if (event.key === 'Enter' || event.key === ' ')
+                setExpandQuietLanes((value) => !value);
             }}
           >
             <div className="worktree-feed__meta">
-              <span>{expandQuietLanes ? 'collapse' : `… and ${hiddenQuietCount} more quiet lanes`}</span>
+              <span>
+                {expandQuietLanes ? 'collapse' : `… and ${hiddenQuietCount} more quiet lanes`}
+              </span>
             </div>
           </div>
         )}
@@ -667,7 +683,9 @@ export function MergeReviewCapsule({
   }
 
   const worktreeForTask = (taskId: string) =>
-    worktrees.find((wt: { branch?: string }) => typeof wt.branch === 'string' && wt.branch.includes(taskId));
+    worktrees.find(
+      (wt: { branch?: string }) => typeof wt.branch === 'string' && wt.branch.includes(taskId)
+    );
 
   const approve = async (taskId: string) => {
     const wt = worktreeForTask(taskId);
@@ -689,11 +707,16 @@ export function MergeReviewCapsule({
     setApproveError(null);
     setMergingTask(taskId);
     try {
-      const result = await createIntegrationMerge(wt.path) as { success?: boolean; conflicts?: readonly string[] };
+      const result = (await createIntegrationMerge(wt.path)) as {
+        success?: boolean;
+        conflicts?: readonly string[];
+      };
       if (result?.success) {
         setMergedTasks((prev) => new Set([...prev, taskId]));
       } else {
-        setApproveError(`Merge did not complete: ${(result?.conflicts ?? []).join(', ') || 'unknown reason'}`);
+        setApproveError(
+          `Merge did not complete: ${(result?.conflicts ?? []).join(', ') || 'unknown reason'}`
+        );
       }
     } catch (err) {
       setApproveError(err instanceof Error ? err.message : 'Merge failed');
@@ -733,39 +756,46 @@ export function MergeReviewCapsule({
               <small>{assessment.highRiskFiles.length} high-risk files</small>
             )}
             <div className="merge-review-actions">
-              {!assessment.hasApproval && approveWorktreeMerge && worktreeForTask(assessment.taskId) && (
-                <button
-                  className="merge-review-approve"
-                  type="button"
-                  disabled={approvingTask !== null || rejectingTask !== null}
-                  onClick={() => void approve(assessment.taskId)}
-                >
-                  {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
-                </button>
-              )}
-              {assessment.score === 'ready' && createIntegrationMerge && worktreeForTask(assessment.taskId) && !mergedTasks.has(assessment.taskId) && (
-                <button
-                  className="merge-review-approve"
-                  type="button"
-                  disabled={mergingTask !== null}
-                  onClick={() => void mergeLane(assessment.taskId)}
-                >
-                  {mergingTask === assessment.taskId ? 'Merging…' : 'Merge to integration'}
-                </button>
-              )}
+              {!assessment.hasApproval &&
+                approveWorktreeMerge &&
+                worktreeForTask(assessment.taskId) && (
+                  <button
+                    className="merge-review-approve"
+                    type="button"
+                    disabled={approvingTask !== null || rejectingTask !== null}
+                    onClick={() => void approve(assessment.taskId)}
+                  >
+                    {approvingTask === assessment.taskId ? 'Approving…' : 'Approve merge'}
+                  </button>
+                )}
+              {assessment.score === 'ready' &&
+                createIntegrationMerge &&
+                worktreeForTask(assessment.taskId) &&
+                !mergedTasks.has(assessment.taskId) && (
+                  <button
+                    className="merge-review-approve"
+                    type="button"
+                    disabled={mergingTask !== null}
+                    onClick={() => void mergeLane(assessment.taskId)}
+                  >
+                    {mergingTask === assessment.taskId ? 'Merging…' : 'Merge to integration'}
+                  </button>
+                )}
               {mergedTasks.has(assessment.taskId) && (
                 <span className="merge-review-merged">merged to integration</span>
               )}
-              {rejectWorktreeMerge && worktreeForTask(assessment.taskId) && !mergedTasks.has(assessment.taskId) && (
-                <button
-                  className="merge-review-reject"
-                  type="button"
-                  disabled={approvingTask !== null || rejectingTask !== null}
-                  onClick={() => void reject(assessment.taskId)}
-                >
-                  {rejectingTask === assessment.taskId ? 'Rejecting…' : 'Reject'}
-                </button>
-              )}
+              {rejectWorktreeMerge &&
+                worktreeForTask(assessment.taskId) &&
+                !mergedTasks.has(assessment.taskId) && (
+                  <button
+                    className="merge-review-reject"
+                    type="button"
+                    disabled={approvingTask !== null || rejectingTask !== null}
+                    onClick={() => void reject(assessment.taskId)}
+                  >
+                    {rejectingTask === assessment.taskId ? 'Rejecting…' : 'Reject'}
+                  </button>
+                )}
             </div>
           </div>
         ))}
@@ -820,7 +850,16 @@ export function ResultCard({
           <span className="result-card__badge">{synthesis.agentCount} agent(s)</span>
         </div>
         <div className="result-card__body markdown-body">
-          <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', background: 'transparent', border: 'none', padding: 0, margin: 0 }}>
+          <pre
+            style={{
+              whiteSpace: 'pre-wrap',
+              fontFamily: 'inherit',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              margin: 0,
+            }}
+          >
             {synthesis.summary}
           </pre>
         </div>
@@ -844,14 +883,18 @@ export function PlanCard({
       <div className="plan-card" aria-label="Execution plan">
         <div className="plan-card__header">
           <strong>{graph.goal}</strong>
-          <span>{completed} / {total} tasks completed</span>
+          <span>
+            {completed} / {total} tasks completed
+          </span>
         </div>
         <div className="plan-card__nodes">
           {graph.nodes.map((node, i) => (
             <div className="plan-node" data-status={node.status} key={node.id}>
               <div className="plan-node__indicator" />
               <div className="plan-node__content">
-                <strong>Step {i + 1}: {node.role}</strong>
+                <strong>
+                  Step {i + 1}: {node.role}
+                </strong>
                 <small>{node.acceptanceCriteria || 'Execute task'}</small>
               </div>
             </div>

@@ -1,12 +1,14 @@
 # DOORWAY
+
 ## The Three-In-One Core Pillar
+
 ### Terminal Harness · Agentic Brain · Chat Interface
 
-*Version 1.0 — Master PRD*
+_Version 1.0 — Master PRD_
 
 ---
 
-> *"Doorway is not an IDE. It is a thinking orchestration layer that happens to have an IDE's face."*
+> _"Doorway is not an IDE. It is a thinking orchestration layer that happens to have an IDE's face."_
 
 ---
 
@@ -55,31 +57,31 @@ The brain does not touch PTY file descriptors directly. It talks to the terminal
 ```typescript
 interface TerminalHarness {
   // Spawn a new CLI session
-  spawn(config: SpawnConfig): Promise<SessionId>
+  spawn(config: SpawnConfig): Promise<SessionId>;
 
   // Send a prompt to a running session
-  sendPrompt(sessionId: SessionId, prompt: string): Promise<void>
+  sendPrompt(sessionId: SessionId, prompt: string): Promise<void>;
 
   // Inject a response to a CLI question
-  respondToQuestion(sessionId: SessionId, response: string): Promise<void>
+  respondToQuestion(sessionId: SessionId, response: string): Promise<void>;
 
   // Send a slash command into a session
-  sendCommand(sessionId: SessionId, command: SlashCommand): Promise<void>
+  sendCommand(sessionId: SessionId, command: SlashCommand): Promise<void>;
 
   // Gracefully close a session
-  close(sessionId: SessionId): Promise<void>
+  close(sessionId: SessionId): Promise<void>;
 
   // Kill a hung session
-  kill(sessionId: SessionId): Promise<void>
+  kill(sessionId: SessionId): Promise<void>;
 
   // Get current state of a session
-  getState(sessionId: SessionId): SessionState
+  getState(sessionId: SessionId): SessionState;
 
   // Subscribe to events from a session
-  on(sessionId: SessionId, event: SessionEventType, handler: EventHandler): Unsubscribe
+  on(sessionId: SessionId, event: SessionEventType, handler: EventHandler): Unsubscribe;
 
   // Subscribe to ALL sessions (brain uses this)
-  onAny(event: SessionEventType, handler: EventHandler): Unsubscribe
+  onAny(event: SessionEventType, handler: EventHandler): Unsubscribe;
 }
 ```
 
@@ -93,15 +95,25 @@ The terminal harness emits a stream of structured events. The brain subscribes t
 
 ```typescript
 type SessionEvent =
-  | { type: 'output_chunk';      sessionId: SessionId; content: string; timestamp: number }
-  | { type: 'output_complete';   sessionId: SessionId; fullOutput: string; duration_ms: number }
-  | { type: 'question_detected'; sessionId: SessionId; question: string; questionType: QuestionType }
-  | { type: 'task_complete';     sessionId: SessionId; summary: string; filesChanged: string[] }
-  | { type: 'state_changed';     sessionId: SessionId; from: SessionState; to: SessionState }
-  | { type: 'error';             sessionId: SessionId; errorType: ErrorType; lastOutput: string }
-  | { type: 'crashed';           sessionId: SessionId; crashType: CrashType; recoverable: boolean }
-  | { type: 'recovered';         sessionId: SessionId; recoveryAttempt: number }
-  | { type: 'token_estimate';    sessionId: SessionId; estimated_tokens: number; threshold_pct: number }
+  | { type: 'output_chunk'; sessionId: SessionId; content: string; timestamp: number }
+  | { type: 'output_complete'; sessionId: SessionId; fullOutput: string; duration_ms: number }
+  | {
+      type: 'question_detected';
+      sessionId: SessionId;
+      question: string;
+      questionType: QuestionType;
+    }
+  | { type: 'task_complete'; sessionId: SessionId; summary: string; filesChanged: string[] }
+  | { type: 'state_changed'; sessionId: SessionId; from: SessionState; to: SessionState }
+  | { type: 'error'; sessionId: SessionId; errorType: ErrorType; lastOutput: string }
+  | { type: 'crashed'; sessionId: SessionId; crashType: CrashType; recoverable: boolean }
+  | { type: 'recovered'; sessionId: SessionId; recoveryAttempt: number }
+  | {
+      type: 'token_estimate';
+      sessionId: SessionId;
+      estimated_tokens: number;
+      threshold_pct: number;
+    };
 ```
 
 These events are the brain's only window into what CLIs are doing. Everything the brain does — task tracking, recovery, unified thread construction — is built from these events.
@@ -116,131 +128,134 @@ This is one of the most important structures in Doorway. Getting this right is w
 
 ```typescript
 interface ProviderDefinition {
-  id: string                          // "claude" | "codex" | "gemini" | "pi"
-  displayName: string
-  binaryName: string                  // what to look for on PATH
-  
+  id: string; // "claude" | "codex" | "gemini" | "pi"
+  displayName: string;
+  binaryName: string; // what to look for on PATH
+
   // Spawn configuration
-  defaultArgs: string[]               // e.g. ["--dangerously-skip-permissions"]
-  recommendedEnvVars: Record<string, string>
-  
+  defaultArgs: string[]; // e.g. ["--dangerously-skip-permissions"]
+  recommendedEnvVars: Record<string, string>;
+
   // What this CLI is best at (used by routing engine)
-  strengths: TaskClass[]
-  
+  strengths: TaskClass[];
+
   // Deep feature knowledge
-  features: ProviderFeatures
-  
+  features: ProviderFeatures;
+
   // Output parsing patterns (feeds Layer 2 semantic detector)
-  patterns: ProviderPatterns
-  
+  patterns: ProviderPatterns;
+
   // Auth method
-  authMethod: AuthMethod
+  authMethod: AuthMethod;
 }
 
 interface ProviderFeatures {
   // Slash commands this CLI supports
-  slashCommands: SlashCommandDef[]
-  
+  slashCommands: SlashCommandDef[];
+
   // Does it support /compact or equivalent?
-  supportsContextCompaction: boolean
-  compactionCommand: string | null
-  
+  supportsContextCompaction: boolean;
+  compactionCommand: string | null;
+
   // Does it support model switching mid-session?
-  supportsModelSwitching: boolean
-  modelSwitchCommand: string | null
-  
+  supportsModelSwitching: boolean;
+  modelSwitchCommand: string | null;
+
   // Does it support plan mode?
-  supportsPlanMode: boolean
-  planModeCommand: string | null
-  
+  supportsPlanMode: boolean;
+  planModeCommand: string | null;
+
   // Does it support file context injection?
-  supportsFileContext: boolean
-  fileContextSyntax: string | null       // e.g. "@filename" or "--file"
-  
+  supportsFileContext: boolean;
+  fileContextSyntax: string | null; // e.g. "@filename" or "--file"
+
   // Does it support background/non-interactive mode?
-  supportsNonInteractive: boolean
-  nonInteractiveFlag: string | null
-  
+  supportsNonInteractive: boolean;
+  nonInteractiveFlag: string | null;
+
   // Does it use alternate screen buffer? (Codex does)
-  usesAlternateScreenBuffer: boolean
-  
+  usesAlternateScreenBuffer: boolean;
+
   // Maximum reliable context (tokens) before compaction needed
-  effectiveContextWindow: number
+  effectiveContextWindow: number;
 }
 ```
 
 ### Built-in Provider Definitions
 
 **Claude CLI:**
+
 ```typescript
 const CLAUDE_PROVIDER: ProviderDefinition = {
-  id: "claude",
-  displayName: "Claude",
-  binaryName: "claude",
-  defaultArgs: ["--dangerously-skip-permissions"],
+  id: 'claude',
+  displayName: 'Claude',
+  binaryName: 'claude',
+  defaultArgs: ['--dangerously-skip-permissions'],
   features: {
     slashCommands: [
-      { cmd: "/compact",  description: "Compress context" },
-      { cmd: "/clear",    description: "Clear conversation" },
-      { cmd: "/model",    description: "Switch model" },
-      { cmd: "/memory",   description: "View memory files" },
-      { cmd: "/status",   description: "Show auth status" },
-      { cmd: "/cost",     description: "Show session cost" },
-      { cmd: "/doctor",   description: "Check installation" },
+      { cmd: '/compact', description: 'Compress context' },
+      { cmd: '/clear', description: 'Clear conversation' },
+      { cmd: '/model', description: 'Switch model' },
+      { cmd: '/memory', description: 'View memory files' },
+      { cmd: '/status', description: 'Show auth status' },
+      { cmd: '/cost', description: 'Show session cost' },
+      { cmd: '/doctor', description: 'Check installation' },
     ],
     supportsContextCompaction: true,
-    compactionCommand: "/compact",
+    compactionCommand: '/compact',
     supportsModelSwitching: true,
-    modelSwitchCommand: "/model",
-    supportsPlanMode: false,  // Claude asks to proceed by default
+    modelSwitchCommand: '/model',
+    supportsPlanMode: false, // Claude asks to proceed by default
     supportsFileContext: true,
-    fileContextSyntax: "@filename",
+    fileContextSyntax: '@filename',
     usesAlternateScreenBuffer: false,
-    effectiveContextWindow: 180000,  // conservative estimate
+    effectiveContextWindow: 180000, // conservative estimate
   },
-  authMethod: { type: "cli_native" },  // delegates entirely to `claude auth`
-}
+  authMethod: { type: 'cli_native' }, // delegates entirely to `claude auth`
+};
 ```
 
 **Codex CLI:**
+
 ```typescript
 const CODEX_PROVIDER: ProviderDefinition = {
-  id: "codex",
-  displayName: "Codex",
-  binaryName: "codex",
-  defaultArgs: ["--approval-policy", "auto-edit"],
+  id: 'codex',
+  displayName: 'Codex',
+  binaryName: 'codex',
+  defaultArgs: ['--approval-policy', 'auto-edit'],
   features: {
     slashCommands: [
-      { cmd: "/model",    description: "Switch model" },
-      { cmd: "/history",  description: "View session history" },
+      { cmd: '/model', description: 'Switch model' },
+      { cmd: '/history', description: 'View session history' },
     ],
     supportsContextCompaction: false,
     supportsPlanMode: true,
-    planModeCommand: "/plan",
+    planModeCommand: '/plan',
     supportsFileContext: true,
-    fileContextSyntax: "@filename",
-    usesAlternateScreenBuffer: true,   // CRITICAL — see Layer 1 spec
+    fileContextSyntax: '@filename',
+    usesAlternateScreenBuffer: true, // CRITICAL — see Layer 1 spec
     effectiveContextWindow: 120000,
   },
-  authMethod: { type: "cli_native" },
-}
+  authMethod: { type: 'cli_native' },
+};
 ```
 
 **Gemini CLI:**
+
 ```typescript
 const GEMINI_PROVIDER: ProviderDefinition = {
-  id: "gemini",
-  displayName: "Gemini",
-  binaryName: "gemini",
+  id: 'gemini',
+  displayName: 'Gemini',
+  binaryName: 'gemini',
   defaultArgs: [],
   features: {
     supportsContextCompaction: false,
     supportsModelSwitching: true,
     usesAlternateScreenBuffer: false,
-    effectiveContextWindow: 800000,   // Gemini 2.0 Flash has huge context
+    effectiveContextWindow: 800000, // Gemini 2.0 Flash has huge context
   },
-  authMethod: { type: "cli_native" },
-}
+  authMethod: { type: 'cli_native' },
+};
 ```
 
 ---
@@ -253,16 +268,16 @@ This is exactly how T3 Code handles Claude support — it spawns the `claude` bi
 
 ```typescript
 type AuthMethod =
-  | { type: "cli_native" }           // CLI manages its own auth — Doorway does nothing
-  | { type: "env_api_key"; keyName: string }   // User sets API key in environment
-  | { type: "doorway_api_key" }      // User pastes API key into Doorway settings
+  | { type: 'cli_native' } // CLI manages its own auth — Doorway does nothing
+  | { type: 'env_api_key'; keyName: string } // User sets API key in environment
+  | { type: 'doorway_api_key' }; // User pastes API key into Doorway settings
 
 // Auth check — run on startup and before each session spawn
 async function checkProviderAuth(provider: ProviderDefinition): Promise<AuthStatus> {
-  if (provider.authMethod.type === "cli_native") {
+  if (provider.authMethod.type === 'cli_native') {
     // Run `claude auth status` or equivalent and parse output
-    const result = await runQuiet(provider.binaryName, ["auth", "status"])
-    return parseAuthStatus(result.stdout, provider.id)
+    const result = await runQuiet(provider.binaryName, ['auth', 'status']);
+    return parseAuthStatus(result.stdout, provider.id);
   }
   // ... other methods
 }
@@ -379,26 +394,26 @@ After parsing, the brain creates a `DelegationPlan`:
 
 ```typescript
 interface DelegationPlan {
-  planId: string
-  threadId: ThreadId
-  originalPrompt: string
-  tasks: DelegatedTask[]
-  executionOrder: ExecutionOrder    // Sequential | Parallel | Mixed
-  sharedContext: SharedContext
+  planId: string;
+  threadId: ThreadId;
+  originalPrompt: string;
+  tasks: DelegatedTask[];
+  executionOrder: ExecutionOrder; // Sequential | Parallel | Mixed
+  sharedContext: SharedContext;
 }
 
 interface DelegatedTask {
-  taskId: string
-  assignedProvider: string
-  prompt: string                    // constructed delegation prompt
-  dependsOn: string[]               // other task IDs that must complete first
-  authorityDomain: string[]         // files/directories this task "owns"
-  successCriteria: string[]
-  maxRetries: number
-  status: TaskStatus
+  taskId: string;
+  assignedProvider: string;
+  prompt: string; // constructed delegation prompt
+  dependsOn: string[]; // other task IDs that must complete first
+  authorityDomain: string[]; // files/directories this task "owns"
+  successCriteria: string[];
+  maxRetries: number;
+  status: TaskStatus;
 }
 
-type ExecutionOrder = "sequential" | "parallel" | "mixed"
+type ExecutionOrder = 'sequential' | 'parallel' | 'mixed';
 ```
 
 **Prompt construction for delegation:**
@@ -422,6 +437,7 @@ Proceed with the fix. When complete, summarize what you changed and confirm test
 ```
 
 This delegation prompt does several things:
+
 - Names the task explicitly within the overall plan
 - Tells the CLI who else is working and what they're doing
 - Sets authority domain constraints
@@ -436,39 +452,39 @@ The brain maintains a live task graph. Every event from the terminal harness upd
 
 ```typescript
 class TaskTracker {
-  private tasks: Map<string, TaskState>
-  
+  private tasks: Map<string, TaskState>;
+
   updateFromEvent(event: SessionEvent): void {
-    const task = this.getTaskForSession(event.sessionId)
-    
+    const task = this.getTaskForSession(event.sessionId);
+
     switch (event.type) {
       case 'output_chunk':
-        task.lastOutput = event.content
-        task.lastActivityAt = event.timestamp
-        break
-        
+        task.lastOutput = event.content;
+        task.lastActivityAt = event.timestamp;
+        break;
+
       case 'output_complete':
-        task.outputHistory.push(event.fullOutput)
-        break
-        
+        task.outputHistory.push(event.fullOutput);
+        break;
+
       case 'question_detected':
-        task.status = 'awaiting_response'
-        task.pendingQuestion = event.question
-        this.routeQuestion(task, event)  // → relay engine
-        break
-        
+        task.status = 'awaiting_response';
+        task.pendingQuestion = event.question;
+        this.routeQuestion(task, event); // → relay engine
+        break;
+
       case 'task_complete':
-        task.status = 'complete'
-        task.completionSummary = event.summary
-        task.filesChanged = event.filesChanged
-        this.checkPlanCompletion()  // → follow-up engine
-        break
-        
+        task.status = 'complete';
+        task.completionSummary = event.summary;
+        task.filesChanged = event.filesChanged;
+        this.checkPlanCompletion(); // → follow-up engine
+        break;
+
       case 'crashed':
-        task.status = 'failed'
-        task.crashInfo = { type: event.crashType, recoverable: event.recoverable }
-        this.initiateRecovery(task)  // → recovery engine
-        break
+        task.status = 'failed';
+        task.crashInfo = { type: event.crashType, recoverable: event.recoverable };
+        this.initiateRecovery(task); // → recovery engine
+        break;
     }
   }
 }
@@ -485,44 +501,44 @@ Recovery is not a fallback — it is a designed feature. When a CLI fails, Doorw
 ```typescript
 class RecoveryEngine {
   async initiateRecovery(task: TaskState): Promise<void> {
-    const strategy = this.classifyRecovery(task.crashInfo.type)
-    
+    const strategy = this.classifyRecovery(task.crashInfo.type);
+
     switch (strategy.type) {
       case 'retry_with_context': {
-        await this.delay(strategy.delayMs)
-        const resumePrompt = this.buildResumePrompt(task)
-        const newSessionId = await harness.spawn(task.provider)
-        await harness.sendPrompt(newSessionId, resumePrompt)
-        task.sessionId = newSessionId
-        task.status = 'running'
-        task.recoveryCount++
-        break
+        await this.delay(strategy.delayMs);
+        const resumePrompt = this.buildResumePrompt(task);
+        const newSessionId = await harness.spawn(task.provider);
+        await harness.sendPrompt(newSessionId, resumePrompt);
+        task.sessionId = newSessionId;
+        task.status = 'running';
+        task.recoveryCount++;
+        break;
       }
-      
+
       case 'compact_and_retry': {
         // Context overflow — summarize and continue
-        const summary = await this.compactHistory(task)
-        const newSessionId = await harness.spawn(task.provider)
-        await harness.sendPrompt(newSessionId, this.buildCompactedPrompt(task, summary))
-        break
+        const summary = await this.compactHistory(task);
+        const newSessionId = await harness.spawn(task.provider);
+        await harness.sendPrompt(newSessionId, this.buildCompactedPrompt(task, summary));
+        break;
       }
-      
+
       case 'rate_limit_wait': {
         // Show user a subtle "rate limited, waiting Xs" indicator
-        this.emit('rate_limit', { taskId: task.id, waitMs: strategy.waitMs })
-        await this.delay(strategy.waitMs)
-        await this.retry(task)
-        break
+        this.emit('rate_limit', { taskId: task.id, waitMs: strategy.waitMs });
+        await this.delay(strategy.waitMs);
+        await this.retry(task);
+        break;
       }
-      
+
       case 'needs_human': {
         // Cannot auto-recover — surface to user
-        this.emit('recovery_failed', { task, suggestion: strategy.suggestion })
-        break
+        this.emit('recovery_failed', { task, suggestion: strategy.suggestion });
+        break;
       }
     }
   }
-  
+
   private buildResumePrompt(task: TaskState): string {
     return `
 [RECOVERY — attempt ${task.recoveryCount + 1}]
@@ -531,14 +547,18 @@ Previous session encountered an issue: ${task.crashInfo.type}
 
 Original task: ${task.originalPrompt}
 
-${task.completedSubtasks.length > 0 ? `Already completed:
-${task.completedSubtasks.map(s => `- ${s}`).join('\n')}` : ''}
+${
+  task.completedSubtasks.length > 0
+    ? `Already completed:
+${task.completedSubtasks.map((s) => `- ${s}`).join('\n')}`
+    : ''
+}
 
 Last progress before interruption:
 ${task.lastCoherentOutput}
 
 Please continue from where you left off. Do not repeat completed work.
-    `.trim()
+    `.trim();
   }
 }
 ```
@@ -554,25 +574,28 @@ When a CLI asks a question mid-task, the brain must decide: can I answer this au
 ```typescript
 class RelayEngine {
   async routeQuestion(task: TaskState, event: QuestionDetectedEvent): Promise<void> {
-    const resolution = await this.classify(event.question, task)
-    
+    const resolution = await this.classify(event.question, task);
+
     switch (resolution.type) {
       case 'auto_resolve': {
         // Brain can answer from context
-        await harness.respondToQuestion(task.sessionId, resolution.answer)
+        await harness.respondToQuestion(task.sessionId, resolution.answer);
         // Log in thread as: "Claude asked: [question] → Doorway: [answer]"
-        this.emitThreadEvent('auto_response', { question: event.question, answer: resolution.answer })
-        break
+        this.emitThreadEvent('auto_response', {
+          question: event.question,
+          answer: resolution.answer,
+        });
+        break;
       }
-      
+
       case 'peer_resolve': {
         // Another agent can answer this
-        const peerTask = this.findPeerForQuestion(event.question)
-        const answer = await this.queryPeer(peerTask, event.question)
-        await harness.respondToQuestion(task.sessionId, answer)
-        break
+        const peerTask = this.findPeerForQuestion(event.question);
+        const answer = await this.queryPeer(peerTask, event.question);
+        await harness.respondToQuestion(task.sessionId, answer);
+        break;
       }
-      
+
       case 'user_resolve': {
         // Needs human judgment — surface to chat UI
         this.emitThreadEvent('question_for_user', {
@@ -580,18 +603,18 @@ class RelayEngine {
           question: event.question,
           taskContext: task.originalPrompt,
           taskId: task.taskId,
-        })
+        });
         // Brain waits. User answers in chat. Answer flows back here.
-        break
+        break;
       }
     }
   }
-  
+
   // Called when user answers a relayed question
   async receiveUserAnswer(taskId: string, answer: string): Promise<void> {
-    const task = this.tracker.getTask(taskId)
-    await harness.respondToQuestion(task.sessionId, answer)
-    this.emitThreadEvent('user_response', { taskId, answer })
+    const task = this.tracker.getTask(taskId);
+    await harness.respondToQuestion(task.sessionId, answer);
+    this.emitThreadEvent('user_response', { taskId, answer });
   }
 }
 ```
@@ -624,24 +647,28 @@ The follow-up audit asks: **"Did we actually do what the user asked?"**
 ```typescript
 class FollowUpEngine {
   async auditCompletion(plan: DelegationPlan): Promise<AuditResult> {
-    const allOutputs = plan.tasks.map(t => ({
+    const allOutputs = plan.tasks.map((t) => ({
       taskId: t.taskId,
       provider: t.assignedProvider,
       originalPrompt: t.prompt,
       output: t.completionSummary,
       filesChanged: t.filesChanged,
-    }))
-    
+    }));
+
     // Build audit prompt
     const auditPrompt = `
 Original user request: "${plan.originalPrompt}"
 
 What was actually done:
-${allOutputs.map(o => `
+${allOutputs
+  .map(
+    (o) => `
 ${o.provider} (task: "${o.originalPrompt}"):
 ${o.output}
 Files changed: ${o.filesChanged.join(', ')}
-`).join('\n')}
+`
+  )
+  .join('\n')}
 
 Evaluate:
 1. Was the user's full request fulfilled?
@@ -650,33 +677,34 @@ Evaluate:
 4. What should the user know about what was done?
 
 Respond in JSON: { fulfilled: boolean, gaps: string[], conflicts: string[], summary: string }
-    `
-    
+    `;
+
     // Run through brain's own model (fast, cheap call)
-    const result = await brain.evaluate(auditPrompt)
-    return result
+    const result = await brain.evaluate(auditPrompt);
+    return result;
   }
-  
+
   async handleAuditResult(plan: DelegationPlan, audit: AuditResult): Promise<void> {
     if (!audit.fulfilled || audit.gaps.length > 0) {
       // Re-delegate the gaps
       for (const gap of audit.gaps) {
-        await this.delegateGapTask(plan, gap)
+        await this.delegateGapTask(plan, gap);
       }
     }
-    
+
     if (audit.conflicts.length > 0) {
       // Surface conflicts to user for resolution
-      this.emitThreadEvent('conflict_detected', { conflicts: audit.conflicts })
+      this.emitThreadEvent('conflict_detected', { conflicts: audit.conflicts });
     }
-    
+
     // Synthesize final response
-    await this.synthesizeResponse(plan, audit)
+    await this.synthesizeResponse(plan, audit);
   }
 }
 ```
 
 The follow-up loop continues until either:
+
 - The audit confirms full completion
 - Maximum retry depth reached (default: 3 follow-up rounds)
 - A conflict requires human resolution
@@ -690,7 +718,10 @@ After the audit confirms completion, the brain synthesizes the final thread resp
 This is not a dump of all CLI outputs. It is a structured, readable summary:
 
 ```typescript
-async function synthesizeResponse(plan: DelegationPlan, audit: AuditResult): Promise<ThreadResponse> {
+async function synthesizeResponse(
+  plan: DelegationPlan,
+  audit: AuditResult
+): Promise<ThreadResponse> {
   const synthPrompt = `
 User asked: "${plan.originalPrompt}"
 
@@ -705,17 +736,17 @@ Create a clear, structured response that:
 5. Keeps it tight — no padding, no repeating what's obvious
 
 Format: use headers sparingly, show changed files as a clean list, keep explanations brief.
-  `
-  
-  const response = await brain.generate(synthPrompt)
-  
+  `;
+
+  const response = await brain.generate(synthPrompt);
+
   return {
     content: response.text,
     agentContributions: buildContributionMap(plan.tasks),
     filesChanged: collectAllChangedFiles(plan.tasks),
     decisions: extractDecisions(plan.tasks),
     threadEvents: collectThreadEvents(plan.threadId),
-  }
+  };
 }
 ```
 
@@ -732,22 +763,22 @@ Doorway's brain adopts this. The brain has a `BrainConfig` that evolves over tim
 ```typescript
 interface BrainConfig {
   // How to route tasks by type (updates based on observed success rates)
-  routingTable: RoutingTable
-  
+  routingTable: RoutingTable;
+
   // How aggressive to be with autonomous recovery (learned from user feedback)
-  recoveryAggression: number  // 0.0 (always ask) to 1.0 (never ask)
-  
+  recoveryAggression: number; // 0.0 (always ask) to 1.0 (never ask)
+
   // How to handle context compaction (when to trigger, how to summarize)
-  compactionStrategy: CompactionStrategy
-  
+  compactionStrategy: CompactionStrategy;
+
   // Skills injected before delegation (per-provider knowledge docs)
-  providerSkills: Map<string, Skill>
-  
+  providerSkills: Map<string, Skill>;
+
   // Custom delegation prompt templates (user-editable)
-  delegationTemplates: Map<TaskClass, string>
-  
+  delegationTemplates: Map<TaskClass, string>;
+
   // Audit strictness (how hard to check completion)
-  auditStrictness: number  // 0.0 (trust CLIs) to 1.0 (verify everything)
+  auditStrictness: number; // 0.0 (trust CLIs) to 1.0 (verify everything)
 }
 ```
 
@@ -834,6 +865,7 @@ This is the most important UI component. Every interaction starts here.
 **Project selector (top):** Shows current project folder. Click to switch project or open a new one. Breadcrumb style with folder icon.
 
 **Text area (middle):** Auto-expanding. Placeholder text: "Ask anything, @ to mention, / for actions." Supports:
+
 - `@claude`, `@codex`, `@gemini` — mention specific CLI agents
 - `@filename`, `@directory` — include file context
 - `/compact`, `/model`, `/clear` — slash commands (autocomplete dropdown appears)
@@ -843,6 +875,7 @@ This is the most important UI component. Every interaction starts here.
 **Bottom row 2 — Context indicator:** Shows current working context. "Local" = the current project directory. Can be expanded to show which files are in context.
 
 **Visual spec:**
+
 - Background: `#F4F4F4` (light mode) / `#111111` (dark mode)
 - Border: 1px `#E0E0E0` (light) / `#2A2A2A` (dark), `border-radius: 12px`
 - Card shadow: `0 2px 8px rgba(0,0,0,0.08)` (light) / none (dark)
@@ -856,6 +889,7 @@ This is the most important UI component. Every interaction starts here.
 ## 3.4 The Thread — Message Rendering
 
 **User messages:**
+
 ```
                            ┌─────────────────────────────┐
                            │ analyze the codebase @claude│
@@ -863,15 +897,18 @@ This is the most important UI component. Every interaction starts here.
                            │ bug                         │
                            └─────────────────────────────┘
 ```
+
 Right-aligned. `background: #1A1A1A` (light mode) / `#F0F0F0` (dark). White text. `border-radius: 16px 16px 4px 16px`. Max width 70%.
 
 **Doorway messages (agent output):**
 Left-aligned. No background (just text on page background). Markdown rendered. Code blocks with syntax highlighting. Max width 85%.
 
 **Agent status chips (while CLIs are running):**
+
 ```
 ● Claude   analyzing...   12s        ● Codex   running...   8s
 ```
+
 Subtle row below the last user message. Small dot indicator (animated pulse for active, solid for complete). Provider name, current state label, elapsed time. Disappear when all agents complete.
 
 **The plan card (before execution):**
@@ -891,6 +928,7 @@ Shown when the brain detects a complex multi-step task and wants user confirmati
 │  [Edit]              [Cancel]    [Start  →]        │
 └────────────────────────────────────────────────────┘
 ```
+
 Circular progress rings on the left (empty circles before start, filling as tasks complete). Edit button lets user modify the plan before execution. Start button launches the delegation engine.
 
 **The question relay card (when CLI asks a question):**
@@ -936,51 +974,51 @@ Circular progress rings on the left (empty circles before start, filling as task
 ```css
 :root {
   /* Backgrounds */
-  --bg-primary:     #F2F2F2;   /* main window */
-  --bg-secondary:   #FFFFFF;   /* cards, sidebar */
-  --bg-tertiary:    #EBEBEB;   /* chips, pills */
-  --bg-input:       #FFFFFF;   /* input card */
-  
+  --bg-primary: #f2f2f2; /* main window */
+  --bg-secondary: #ffffff; /* cards, sidebar */
+  --bg-tertiary: #ebebeb; /* chips, pills */
+  --bg-input: #ffffff; /* input card */
+
   /* Text */
-  --text-primary:   #111111;
+  --text-primary: #111111;
   --text-secondary: #666666;
-  --text-tertiary:  #999999;
-  --text-inverse:   #FFFFFF;
-  
+  --text-tertiary: #999999;
+  --text-inverse: #ffffff;
+
   /* Borders */
-  --border-light:   #E0E0E0;
-  --border-medium:  #C8C8C8;
-  
+  --border-light: #e0e0e0;
+  --border-medium: #c8c8c8;
+
   /* Agents */
-  --claude-color:   #D97706;   /* amber — Claude's identity */
-  --codex-color:    #2563EB;   /* blue — Codex */
-  --gemini-color:   #7C3AED;   /* purple — Gemini */
-  --doorway-color:  #111111;   /* black — Doorway itself */
-  
+  --claude-color: #d97706; /* amber — Claude's identity */
+  --codex-color: #2563eb; /* blue — Codex */
+  --gemini-color: #7c3aed; /* purple — Gemini */
+  --doorway-color: #111111; /* black — Doorway itself */
+
   /* Status */
-  --status-running: #F59E0B;   /* amber pulse */
-  --status-done:    #10B981;   /* green */
-  --status-error:   #EF4444;   /* red */
-  --status-waiting: #6B7280;   /* gray */
-  
+  --status-running: #f59e0b; /* amber pulse */
+  --status-done: #10b981; /* green */
+  --status-error: #ef4444; /* red */
+  --status-waiting: #6b7280; /* gray */
+
   /* Shadows */
-  --shadow-card:    0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
-  --shadow-input:   0 2px 8px rgba(0,0,0,0.06);
+  --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04);
+  --shadow-input: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 /* Dark mode */
-[data-theme="dark"] {
-  --bg-primary:     #111111;
-  --bg-secondary:   #1A1A1A;
-  --bg-tertiary:    #222222;
-  --bg-input:       #1A1A1A;
-  --text-primary:   #F0F0F0;
+[data-theme='dark'] {
+  --bg-primary: #111111;
+  --bg-secondary: #1a1a1a;
+  --bg-tertiary: #222222;
+  --bg-input: #1a1a1a;
+  --text-primary: #f0f0f0;
   --text-secondary: #888888;
-  --text-tertiary:  #555555;
-  --border-light:   #2A2A2A;
-  --border-medium:  #333333;
-  --shadow-card:    none;
-  --shadow-input:   none;
+  --text-tertiary: #555555;
+  --border-light: #2a2a2a;
+  --border-medium: #333333;
+  --shadow-card: none;
+  --shadow-input: none;
 }
 ```
 
@@ -996,25 +1034,25 @@ Circular progress rings on the left (empty circles before start, filling as task
 :root {
   --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', 'Fira Code', monospace;
-  
+
   /* Scale */
-  --text-xs:   11px;
-  --text-sm:   13px;
+  --text-xs: 11px;
+  --text-sm: 13px;
   --text-base: 14px;
-  --text-md:   15px;
-  --text-lg:   16px;
-  --text-xl:   18px;
-  --text-2xl:  22px;
-  
+  --text-md: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+
   /* Leading */
-  --leading-tight:  1.3;
+  --leading-tight: 1.3;
   --leading-normal: 1.5;
   --leading-relaxed: 1.7;
-  
+
   /* Letter spacing */
-  --tracking-tight:  -0.02em;
+  --tracking-tight: -0.02em;
   --tracking-normal: -0.01em;
-  --tracking-wide:   0.02em;
+  --tracking-wide: 0.02em;
 }
 
 body {
@@ -1032,13 +1070,13 @@ body {
 
 ```css
 :root {
-  --space-1:  4px;
-  --space-2:  8px;
-  --space-3:  12px;
-  --space-4:  16px;
-  --space-5:  20px;
-  --space-6:  24px;
-  --space-8:  32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
@@ -1049,10 +1087,10 @@ body {
 
 ```css
 :root {
-  --radius-sm:   6px;   /* chips, small elements */
-  --radius-md:   8px;   /* buttons, small cards */
-  --radius-lg:   12px;  /* input card, cards */
-  --radius-xl:   16px;  /* message bubbles */
+  --radius-sm: 6px; /* chips, small elements */
+  --radius-md: 8px; /* buttons, small cards */
+  --radius-lg: 12px; /* input card, cards */
+  --radius-xl: 16px; /* message bubbles */
   --radius-full: 9999px; /* pills, dots */
 }
 ```
@@ -1062,10 +1100,16 @@ body {
 All transitions: `transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1)`
 
 Agent status pulse animation:
+
 ```css
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .agent-running .status-dot {
@@ -1074,6 +1118,7 @@ Agent status pulse animation:
 ```
 
 Plan card task completion ring:
+
 ```css
 .task-ring {
   transition: stroke-dashoffset 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1103,6 +1148,7 @@ When user types `/` in the input, a dropdown appears immediately above the input
 Dropdown filters as user types. Arrow keys navigate. Enter selects. Escape closes.
 
 Each command has:
+
 - Short name + description
 - Keyboard shortcut if applicable
 - Argument hints (e.g. `/model [provider] [model-name]`)
@@ -1114,26 +1160,31 @@ Each command has:
 Settings is a modal, not a page. Opens from the `⚙` icon in sidebar. Tabs:
 
 **Providers**
+
 - List of known providers with auth status dots
 - Setup/disconnect buttons per provider
 - BYO API key inputs
 
 **Brain**
+
 - Brain model selector (which model powers Doorway's own intelligence)
 - Recovery aggressiveness slider
 - Audit strictness slider
 - Autonomous mode toggle
 
 **Appearance**
+
 - Light / Dark / System theme
 - Font size (Small / Medium / Large)
 - Compact / Comfortable density
 
 **Keyboard shortcuts**
+
 - Full table of shortcuts
 - User-configurable
 
 **About**
+
 - Version, changelog link
 - Feedback button
 
@@ -1249,24 +1300,25 @@ User keystrokes required: the original prompt + [Start →] click.
 
 # APPENDIX B — Technology Stack
 
-| Layer | Technology | Reason |
-|---|---|---|
-| App shell | Electron | Cross-platform, native OS access |
-| Terminal harness | Rust sidecar + portable-pty | Performance, safety, cross-platform |
-| Brain runtime | Node.js (Electron main) | Async, rich npm ecosystem |
-| UI framework | React 19 | Industry standard, component model |
-| Styling | CSS variables + Tailwind utilities | Precision + speed |
-| Font | Geist + Geist Mono | Modern, developer-grade, free |
-| IPC | Unix socket / Named pipe | Low latency sidecar comms |
-| Persistence | SQLite (better-sqlite3) | Local-first, no server needed |
-| Auth | System keychain (keytar) | Secure, OS-native |
-| Diff view | Monaco editor | VS Code quality, diff mode |
+| Layer            | Technology                         | Reason                              |
+| ---------------- | ---------------------------------- | ----------------------------------- |
+| App shell        | Electron                           | Cross-platform, native OS access    |
+| Terminal harness | Rust sidecar + portable-pty        | Performance, safety, cross-platform |
+| Brain runtime    | Node.js (Electron main)            | Async, rich npm ecosystem           |
+| UI framework     | React 19                           | Industry standard, component model  |
+| Styling          | CSS variables + Tailwind utilities | Precision + speed                   |
+| Font             | Geist + Geist Mono                 | Modern, developer-grade, free       |
+| IPC              | Unix socket / Named pipe           | Low latency sidecar comms           |
+| Persistence      | SQLite (better-sqlite3)            | Local-first, no server needed       |
+| Auth             | System keychain (keytar)           | Secure, OS-native                   |
+| Diff view        | Monaco editor                      | VS Code quality, diff mode          |
 
 ---
 
 # APPENDIX C — V1 Scope Decision
 
 Ship in V1:
+
 - Terminal harness (Claude CLI + Codex CLI)
 - Brain: prompt parsing, delegation, monitoring, recovery, follow-up audit, synthesis
 - UI: input card, thread, plan card, question relay card, completion card, sidebar, settings
@@ -1274,6 +1326,7 @@ Ship in V1:
 - Slash commands: /compact, /clear, /model, /plan, /status
 
 Roadmap (post-V1):
+
 - Gemini CLI, pi CLI provider definitions
 - Doorway API key (brain cloud calls)
 - Plugin/OAuth infrastructure
@@ -1283,10 +1336,10 @@ Roadmap (post-V1):
 
 ---
 
-*End of Document*
+_End of Document_
 
 ---
 
 **Doorway — Three-In-One Core Pillar PRD**
-*Classification: Internal — Litchi Studio*
-*References: earendil-works/pi (harness architecture), pingdotgg/t3code (BYO auth pattern)*
+_Classification: Internal — Litchi Studio_
+_References: earendil-works/pi (harness architecture), pingdotgg/t3code (BYO auth pattern)_

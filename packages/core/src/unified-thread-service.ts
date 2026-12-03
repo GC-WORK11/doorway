@@ -155,9 +155,7 @@ export interface AgentTarget {
  * - "@claude @codex implement auth" -> targets both for the same task
  * - "@claude:backend @codex:frontend implement login" -> targets with specific roles
  */
-export function parseMultiAgentDirective(
-  input: string
-): ParsedMultiAgentDirective | null {
+export function parseMultiAgentDirective(input: string): ParsedMultiAgentDirective | null {
   // Match @provider patterns at the start
   const agentPattern = /@(\w+)(?::(\w+))?/g;
   const targets: AgentTarget[] = [];
@@ -288,10 +286,7 @@ export class UnifiedThreadService {
   /**
    * Register agents for a unified thread session.
    */
-  registerAgents(
-    sessionId: string,
-    agents: readonly UnifiedThreadAgentSpec[]
-  ): void {
+  registerAgents(sessionId: string, agents: readonly UnifiedThreadAgentSpec[]): void {
     const session = this.sessions.get(sessionId);
     if (!session) {
       throw new NotFoundError('UnifiedThreadSession', sessionId);
@@ -375,15 +370,16 @@ export class UnifiedThreadService {
     const results = this.agentResults.get(sessionId) ?? [];
     const existingIndex = results.findIndex((r) => r.agentId === agentId);
 
-    const updatedResult: UnifiedThreadAgentResult = existingIndex >= 0
-      ? { ...results[existingIndex], ...result }
-      : {
-          agentId,
-          displayName: result.displayName ?? 'Unknown',
-          role: result.role ?? 'custom',
-          status: result.status ?? 'completed',
-          ...result,
-        };
+    const updatedResult: UnifiedThreadAgentResult =
+      existingIndex >= 0
+        ? { ...results[existingIndex], ...result }
+        : {
+            agentId,
+            displayName: result.displayName ?? 'Unknown',
+            role: result.role ?? 'custom',
+            status: result.status ?? 'completed',
+            ...result,
+          };
 
     if (existingIndex >= 0) {
       results[existingIndex] = updatedResult;
@@ -465,9 +461,7 @@ export class UnifiedThreadService {
       return undefined;
     }
 
-    const successfulResults = results.filter(
-      (r) => r.status === 'completed' && r.summary
-    );
+    const successfulResults = results.filter((r) => r.status === 'completed' && r.summary);
 
     if (successfulResults.length === 0) {
       // No successful results to synthesize
@@ -555,25 +549,23 @@ export class UnifiedThreadService {
     // Check for failed agents
     const failed = all.filter((r) => r.status === 'failed');
     if (failed.length > 0) {
-      risks.push(`${failed.length} agent(s) failed to complete: ${failed.map((f) => f.displayName).join(', ')}`);
+      risks.push(
+        `${failed.length} agent(s) failed to complete: ${failed.map((f) => f.displayName).join(', ')}`
+      );
     }
 
     // Check for blocked agents
     const blocked = all.filter((r) => r.status === 'blocked');
     if (blocked.length > 0) {
-      risks.push(`${blocked.length} agent(s) were blocked: ${blocked.map((b) => b.displayName).join(', ')}`);
+      risks.push(
+        `${blocked.length} agent(s) were blocked: ${blocked.map((b) => b.displayName).join(', ')}`
+      );
     }
 
     // Check for errors in outputs
     for (const result of successful) {
       if (result.output) {
-        const errorPatterns = [
-          /error:/i,
-          /failed:/i,
-          /warning:/i,
-          /could not/i,
-          /unable to/i,
-        ];
+        const errorPatterns = [/error:/i, /failed:/i, /warning:/i, /could not/i, /unable to/i];
         for (const pattern of errorPatterns) {
           if (pattern.test(result.output)) {
             risks.push(`Potential issue in ${result.displayName}: detected error pattern`);
@@ -658,10 +650,7 @@ export class UnifiedThreadService {
   /**
    * Build a unified response from multiple agent results.
    */
-  private buildUnifiedResponse(
-    goal: string,
-    results: readonly UnifiedThreadAgentResult[]
-  ): string {
+  private buildUnifiedResponse(goal: string, results: readonly UnifiedThreadAgentResult[]): string {
     if (results.length === 1) {
       return results[0].summary ?? results[0].output ?? 'Completed.';
     }
@@ -681,10 +670,7 @@ export class UnifiedThreadService {
   /**
    * Generate a summary of the unified thread execution.
    */
-  private generateSummary(
-    goal: string,
-    results: readonly UnifiedThreadAgentResult[]
-  ): string {
+  private generateSummary(goal: string, results: readonly UnifiedThreadAgentResult[]): string {
     const roles = results.map((r) => r.role);
     const uniqueRoles = Array.from(new Set(roles));
     const agentNames = results.map((r) => r.displayName).join(', ');
@@ -708,12 +694,14 @@ export class UnifiedThreadService {
     const now = toISOString(new Date());
     const content = this.formatSynthesisMessage(session.synthesis, session.goal);
 
-    this.db.prepare(
-      `
+    this.db
+      .prepare(
+        `
       INSERT INTO messages (id, thread_id, role, content, attachments, created_at)
       VALUES (?, ?, ?, ?, '[]', ?)
     `
-    ).run(messageId, session.threadId, role, content, now);
+      )
+      .run(messageId, session.threadId, role, content, now);
 
     recordEvent(this.db, session.threadId, 'message.appended', {
       messageId,
@@ -735,10 +723,7 @@ export class UnifiedThreadService {
   /**
    * Format synthesis for display in a message.
    */
-  private formatSynthesisMessage(
-    synthesis: UnifiedThreadSynthesis,
-    goal: string
-  ): string {
+  private formatSynthesisMessage(synthesis: UnifiedThreadSynthesis, goal: string): string {
     const lines: string[] = [];
     lines.push(`## Unified Response\n`);
     lines.push(`**Goal:** ${goal}\n`);

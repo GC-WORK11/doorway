@@ -37,7 +37,7 @@ export class AgyAdapter implements IAgentAdapter {
 
   async buildLaunch(context: LaunchContext): Promise<LaunchSpec> {
     const prompt = context.prompt ?? context.command ?? '';
-    
+
     // YC Demo Flow: When the prompt starts with or mentions a snake game, we run non-interactively or interactively.
     // Let's pass the prompt to the CLI using --prompt-interactive or --print depending on context,
     // or run interactively with the pre-filled prompt.

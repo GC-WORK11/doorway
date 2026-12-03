@@ -115,7 +115,13 @@ export class EventTriggerRuntime {
         `INSERT INTO automation_event_triggers (id, automation_id, trigger_type, pattern, path_filter, enabled)
      VALUES (?, ?, ?, ?, ?, 1)`
       )
-      .run(id, config.automationId, config.triggerType, config.pattern ?? null, config.pathFilter ?? null);
+      .run(
+        id,
+        config.automationId,
+        config.triggerType,
+        config.pattern ?? null,
+        config.pathFilter ?? null
+      );
 
     // Start watching if this is a file-based trigger
     if (this.isFileTrigger(config.triggerType)) {
@@ -194,9 +200,7 @@ export class EventTriggerRuntime {
         continue;
       }
 
-      console.log(
-        `[EventTrigger] Trigger ${trigger.id} matched for automation ${automation.id}`
-      );
+      console.log(`[EventTrigger] Trigger ${trigger.id} matched for automation ${automation.id}`);
       await this.triggerAutomation(automation.id, event);
     }
   }
@@ -204,10 +208,7 @@ export class EventTriggerRuntime {
   /**
    * Trigger an automation with event context
    */
-  private async triggerAutomation(
-    automationId: string,
-    event: AutomationEvent
-  ): Promise<void> {
+  private async triggerAutomation(automationId: string, event: AutomationEvent): Promise<void> {
     const automation = getAutomationById(this.db, automationId);
     if (!automation) return;
 
@@ -236,9 +237,7 @@ export class EventTriggerRuntime {
     event: AutomationEvent
   ): Promise<{ readonly exitCode: number; readonly output: string }> {
     const output: string[] = [];
-    const cwd = automation.projectId
-      ? this.getProjectPath(automation.projectId)
-      : this.cwd;
+    const cwd = automation.projectId ? this.getProjectPath(automation.projectId) : this.cwd;
 
     const terminal = await this.terminalManager.launch({ cwd });
     const sessionId = terminal.sessionId as TerminalSessionId;
@@ -287,9 +286,9 @@ export class EventTriggerRuntime {
   }
 
   private getProjectPath(projectId: string): string {
-    const row = this.db
-      .prepare('SELECT path FROM projects WHERE id = ?')
-      .get(projectId) as { path: string } | undefined;
+    const row = this.db.prepare('SELECT path FROM projects WHERE id = ?').get(projectId) as
+      | { path: string }
+      | undefined;
     return row?.path ?? this.cwd;
   }
 
@@ -318,9 +317,7 @@ export class EventTriggerRuntime {
   private matchesPattern(value: string, pattern: string): boolean {
     // Support simple glob-like patterns
     if (pattern.includes('*')) {
-      const regex = new RegExp(
-        '^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$'
-      );
+      const regex = new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$');
       return regex.test(value);
     }
 

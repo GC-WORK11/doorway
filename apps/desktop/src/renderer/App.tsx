@@ -281,7 +281,6 @@ import {
 
 export * from './App.helpers';
 
-
 export function LivePermissionModal({
   request,
   loading,
@@ -549,14 +548,25 @@ export function App() {
   const [clarification, setClarification] = useState<ClarificationRequest | null>(null);
   const [clarificationLoading, setClarificationLoading] = useState(false);
 
-
-
   useEffect(() => {
-    const doorwayBridge = typeof window !== 'undefined' ? (window as unknown as { doorway?: { faultRecovery?: { onClarification: (cb: (req: ClarificationRequest) => void) => () => void } } }).doorway : undefined;
+    const doorwayBridge =
+      typeof window !== 'undefined'
+        ? (
+            window as unknown as {
+              doorway?: {
+                faultRecovery?: {
+                  onClarification: (cb: (req: ClarificationRequest) => void) => () => void;
+                };
+              };
+            }
+          ).doorway
+        : undefined;
     const unsub = doorwayBridge?.faultRecovery?.onClarification?.((req) => {
       setClarification(req);
     });
-    return () => { unsub?.(); };
+    return () => {
+      unsub?.();
+    };
   }, []);
 
   const answerClarificationRequest = async (answer: string) => {
@@ -821,13 +831,11 @@ export function App() {
       ...(launchModelId ? { modelId: launchModelId } : {}),
     });
 
-
     if (providers.length > 1) {
       await launchBestOfN(trimmed, providers);
     } else {
       await launchAgent(trimmed, launchProvider, launchOptions);
     }
-
 
     setPrompt('');
     setShowCommands(false);
@@ -905,7 +913,10 @@ export function App() {
     }
 
     if (command === '/build') {
-      setPrompt((current) => `I need to build this project. Analyze the structure and run appropriate build commands. ${current}`);
+      setPrompt(
+        (current) =>
+          `I need to build this project. Analyze the structure and run appropriate build commands. ${current}`
+      );
       setShowCommands(false);
       return;
     }

@@ -100,7 +100,6 @@ export function assertProjectExists(db: Database.Database, projectId: ProjectId)
   getProject(db, projectId);
 }
 
-
 function findRepoRoot(projectPath: string): string | undefined {
   let dir = resolve(projectPath);
   for (;;) {

@@ -20,7 +20,14 @@ if (!existsSync(outDir)) {
 // first so the bundle can only speak the present tense.
 const repoRoot = resolve(desktopDir, '..', '..');
 const tscBin = resolve(repoRoot, 'node_modules', 'typescript', 'bin', 'tsc');
-for (const pkg of ['protocol', 'core', 'terminal-runtime', 'adapters', 'orchestrator', 'git-engine']) {
+for (const pkg of [
+  'protocol',
+  'core',
+  'terminal-runtime',
+  'adapters',
+  'orchestrator',
+  'git-engine',
+]) {
   const tsconfig = resolve(repoRoot, 'packages', pkg, 'tsconfig.json');
   if (!existsSync(tsconfig)) continue;
   try {

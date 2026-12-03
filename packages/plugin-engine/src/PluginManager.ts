@@ -6,7 +6,11 @@
 import { EventEmitter } from 'node:events';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
-import { parsePluginManifest, getPluginManifestPath, type DoorwayPluginManifest } from '@doorway/core';
+import {
+  parsePluginManifest,
+  getPluginManifestPath,
+  type DoorwayPluginManifest,
+} from '@doorway/core';
 
 export interface DiscoveredPlugin {
   readonly id: string;
@@ -284,7 +288,14 @@ export class PluginManager extends EventEmitter {
    * Get the MCP server configurations from all enabled plugins.
    */
   getMcpServerConfigs() {
-    const configs: { id: string; name: string; command: string; args?: readonly string[]; env?: Record<string, string>; url?: string }[] = [];
+    const configs: {
+      id: string;
+      name: string;
+      command: string;
+      args?: readonly string[];
+      env?: Record<string, string>;
+      url?: string;
+    }[] = [];
 
     for (const plugin of this.getEnabledPlugins()) {
       if (plugin.manifest.mcpServers) {
