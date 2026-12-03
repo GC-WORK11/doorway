@@ -1387,7 +1387,8 @@ export function useDoorway() {
       loadToolLanes,
       loadOperationalMemory,
       loadCompactCheckpoints,
-    , loadWorktrees]
+      loadWorktrees,
+    ]
   );
 
   const launchBestOfN = useCallback(
