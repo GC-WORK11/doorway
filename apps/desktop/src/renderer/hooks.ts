@@ -257,7 +257,15 @@ interface DoorwayAPI {
   getTerminalBlocks(sessionId: string): Promise<TerminalBlock[]>;
   getTerminalInputs(sessionId: string): Promise<TerminalInputProjection[]>;
   listTerminals(threadId: string): Promise<TerminalProjection[]>;
-  listAllTerminals(): Promise<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>;
+  listAllTerminals(): Promise<
+    readonly {
+      id: string;
+      status: string;
+      exitCode?: number;
+      workingDirectory?: string;
+      pid?: number;
+    }[]
+  >;
 
   listWorktrees(): Promise<WorktreeProjection[]>;
   getWorktreeDiff(path: string, threadId?: string): Promise<DiffProjection>;
@@ -321,7 +329,10 @@ interface DoorwayAPI {
   ): () => void;
 
   // Clarification
-  answerClarification(req: { runId: string; answer: string }): Promise<{ success: boolean; runId: string }>;
+  answerClarification(req: {
+    runId: string;
+    answer: string;
+  }): Promise<{ success: boolean; runId: string }>;
   getClarification(clarificationId: string): Promise<ClarificationProjection | null>;
   pendingClarifications(sessionId: string): Promise<ClarificationProjection[]>;
 }
@@ -483,7 +494,15 @@ export function useDoorway() {
   const [agentEvents, setAgentEvents] = useState<readonly LiveAgentEvent[]>([]);
   const [activeTerminalSessionId, setActiveTerminalSessionId] = useState<string | null>(null);
   const [terminalSessions, setTerminalSessions] = useState<TerminalProjection[]>([]);
-  const [allTerminalSessions, setAllTerminalSessions] = useState<readonly { id: string; status: string; exitCode?: number; workingDirectory?: string; pid?: number }[]>([]);
+  const [allTerminalSessions, setAllTerminalSessions] = useState<
+    readonly {
+      id: string;
+      status: string;
+      exitCode?: number;
+      workingDirectory?: string;
+      pid?: number;
+    }[]
+  >([]);
   const [terminalTranscript, setTerminalTranscript] = useState<TranscriptChunk[]>([]);
   const [terminalBlocks, setTerminalBlocks] = useState<TerminalBlock[]>([]);
   const [terminalInputs, setTerminalInputs] = useState<TerminalInputProjection[]>([]);
@@ -517,13 +536,16 @@ export function useDoorway() {
       : (window as unknown as { doorway?: DoorwayAPI }).doorway;
   const api: DoorwayAPI = doorwayBridge ?? unavailableDoorwayAPI;
 
-  const loadProjectFiles = useCallback(async (path: string) => {
-    try {
-      setProjectFiles(await api.listProjectFiles(path));
-    } catch (err) {
-      console.error('Failed to load project files:', err);
-    }
-  }, [api]);
+  const loadProjectFiles = useCallback(
+    async (path: string) => {
+      try {
+        setProjectFiles(await api.listProjectFiles(path));
+      } catch (err) {
+        console.error('Failed to load project files:', err);
+      }
+    },
+    [api]
+  );
 
   useEffect(() => {
     if (activeProject) {
@@ -637,8 +659,6 @@ export function useDoorway() {
       }
     }
   }, [terminalSessions, activeTerminalSessionId]);
-
-
 
   const loadProviderModels = useCallback(async () => {
     try {
@@ -831,41 +851,50 @@ export function useDoorway() {
     }
   }, []);
 
-  const loadTerminalTranscript = useCallback(async (sessionId: string) => {
-    if (!sessionId || sessionId === 'current') {
-      setTerminalTranscript([]);
-      return;
-    }
-    try {
-      setTerminalTranscript(await api.getTerminalTranscript(sessionId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load terminal transcript');
-    }
-  }, [api]);
+  const loadTerminalTranscript = useCallback(
+    async (sessionId: string) => {
+      if (!sessionId || sessionId === 'current') {
+        setTerminalTranscript([]);
+        return;
+      }
+      try {
+        setTerminalTranscript(await api.getTerminalTranscript(sessionId));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load terminal transcript');
+      }
+    },
+    [api]
+  );
 
-  const loadTerminalBlocks = useCallback(async (sessionId: string) => {
-    if (!sessionId || sessionId === 'current') {
-      setTerminalBlocks([]);
-      return;
-    }
-    try {
-      setTerminalBlocks(await api.getTerminalBlocks(sessionId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load terminal blocks');
-    }
-  }, [api]);
+  const loadTerminalBlocks = useCallback(
+    async (sessionId: string) => {
+      if (!sessionId || sessionId === 'current') {
+        setTerminalBlocks([]);
+        return;
+      }
+      try {
+        setTerminalBlocks(await api.getTerminalBlocks(sessionId));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load terminal blocks');
+      }
+    },
+    [api]
+  );
 
-  const loadTerminalInputs = useCallback(async (sessionId: string) => {
-    if (!sessionId || sessionId === 'current') {
-      setTerminalInputs([]);
-      return;
-    }
-    try {
-      setTerminalInputs(await api.getTerminalInputs(sessionId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load terminal inputs');
-    }
-  }, [api]);
+  const loadTerminalInputs = useCallback(
+    async (sessionId: string) => {
+      if (!sessionId || sessionId === 'current') {
+        setTerminalInputs([]);
+        return;
+      }
+      try {
+        setTerminalInputs(await api.getTerminalInputs(sessionId));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load terminal inputs');
+      }
+    },
+    [api]
+  );
 
   useEffect(() => {
     if (activeTerminalSessionId) {

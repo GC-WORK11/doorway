@@ -63,7 +63,8 @@ import {
   CodexCliAdapter,
   CursorAdapter,
   GeminiAdapter,
-  AgyAdapter, FixtureAgentAdapter,
+  AgyAdapter,
+  FixtureAgentAdapter,
 } from '@doorway/adapters';
 import {
   captureProcessTree,
@@ -247,7 +248,7 @@ async function flushAndCloseFileDeltaWatcher(options: {
 function registerProjectHandlers(projectService: ProjectService): void {
   ipcMain.handle('project:selectFolder', async () => {
     const result = await dialog.showOpenDialog({
-      properties: ['openDirectory', 'createDirectory']
+      properties: ['openDirectory', 'createDirectory'],
     });
     if (result.canceled || result.filePaths.length === 0) {
       return null;
@@ -1105,12 +1106,12 @@ function registerTerminalHandlers(
          ORDER BY rowid ASC`
       )
       .all() as Array<{
-        id: string;
-        status: string;
-        exit_code: number | null;
-        working_directory: string | null;
-        pid: number | null;
-      }>;
+      id: string;
+      status: string;
+      exit_code: number | null;
+      working_directory: string | null;
+      pid: number | null;
+    }>;
     // Process liveness is the wrong signal for whether a lane is thinking:
     // lane terminals are interactive shells, and the shell outlives the work
     // typed into it. The honest signal is the semantic state detector —
@@ -1137,7 +1138,9 @@ function registerTerminalHandlers(
     // few seconds is working, a lane silent longer is quiet. Never dress
     // silence up as failure or failure as completion.
     const lastChunkRows = db
-      .prepare(`SELECT session_id, MAX(created_at) AS last_at FROM terminal_chunks GROUP BY session_id`)
+      .prepare(
+        `SELECT session_id, MAX(created_at) AS last_at FROM terminal_chunks GROUP BY session_id`
+      )
       .all() as Array<{ session_id: string; last_at: string | null }>;
     const lastChunkBySession = new Map(lastChunkRows.map((row) => [row.session_id, row.last_at]));
     return rows.map((row) => ({
@@ -1425,7 +1428,8 @@ function registerMergeHandlers(
     const laneReceipts = listPermissionReceipts(db, threadId).filter(
       (receipt) => receipt.taskId === taskId
     );
-    const latestDecision = laneReceipts.length > 0 ? laneReceipts[laneReceipts.length - 1].decision : undefined;
+    const latestDecision =
+      laneReceipts.length > 0 ? laneReceipts[laneReceipts.length - 1].decision : undefined;
     const hasApproval = latestDecision === 'approved';
     const hasRejection = latestDecision === 'denied';
 
@@ -1774,15 +1778,16 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
             // fall through to the direct update
           }
         }
-        db.prepare(`UPDATE terminal_sessions SET status = 'stopped', stopped_at = ? WHERE id = ?`).run(
-          new Date().toISOString(),
-          row.session_id
-        );
+        db.prepare(
+          `UPDATE terminal_sessions SET status = 'stopped', stopped_at = ? WHERE id = ?`
+        ).run(new Date().toISOString(), row.session_id);
         reconciled += 1;
       }
     }
     if (reconciled > 0) {
-      console.log(`[Main] Reconciled ${reconciled} orphaned terminal session(s) to stopped on startup`);
+      console.log(
+        `[Main] Reconciled ${reconciled} orphaned terminal session(s) to stopped on startup`
+      );
     }
   } catch (err) {
     console.error('[Main] Terminal session reconciliation failed:', err);
@@ -1917,7 +1922,9 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
     // terminal:create, so the in-memory map cannot know them — fall back to
     // the agent_runs join or their exits would never be recorded at all.
     const threadId = threadForSession(sessionId);
-    console.log(`[Main] exit listener: session ${sessionId.slice(0, 16)} thread=${threadId ? threadId.slice(0, 20) : 'NONE'} code=${exitCode}`);
+    console.log(
+      `[Main] exit listener: session ${sessionId.slice(0, 16)} thread=${threadId ? threadId.slice(0, 20) : 'NONE'} code=${exitCode}`
+    );
     const process = sessionToProcess.get(sessionId);
 
     // Fault Detection - detect crash/timeout/OOM from exit
@@ -2053,14 +2060,18 @@ export async function setupMainHandlers(config: MainHandlersConfig = {}): Promis
     try {
       const fs = await import('node:fs/promises');
       const path = await import('node:path');
-      
+
       const scanDir = async (dir: string, depth = 0): Promise<any[]> => {
         if (depth > 2) return [];
         try {
           const entries = await fs.readdir(dir, { withFileTypes: true });
           const list = [];
           for (const entry of entries) {
-            if (entry.name.startsWith('.') || entry.name === 'node_modules' || entry.name === 'dist') {
+            if (
+              entry.name.startsWith('.') ||
+              entry.name === 'node_modules' ||
+              entry.name === 'dist'
+            ) {
               continue;
             }
             const fullPath = path.join(dir, entry.name);
